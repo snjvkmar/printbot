@@ -21,6 +21,8 @@ dependencies = [
 
 [project.optional-dependencies]
 dev = ["pytest", "pypdf"]
+s3 = ["boto3"]
+postgres = ["psycopg[binary]"]
 
 [tool.setuptools.packages.find]
 include = ["app*"]
