@@ -13,4 +13,4 @@ JSON shape:
 
 - Exactly `items` items. Each is one short task the child answers on a line, for example a sentence with a blank: "Katten ___ på stolen."
 - instructions: one short sentence telling the child what to do.
-- answer_key: the same length as items, but only if every answer is certain and unambiguous. Otherwise return an empty list.
+- answer_key: always the same length as items, with the most common correct answer for each item. If a task has no fixed answer (a drawing task, say), write "Varierer" for it.

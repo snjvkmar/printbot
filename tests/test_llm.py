@@ -39,7 +39,7 @@ def test_retries_once_then_succeeds(monkeypatch):
     monkeypatch.delenv("LLM_FIXTURES")
     prompts = []
 
-    def fake(system, user):
+    def fake(system, user, model_env="LLM_MODEL"):
         prompts.append(user)
         return "not json at all" if len(prompts) == 1 else f"```json\n{VALID}\n```"
 
@@ -53,7 +53,7 @@ def test_retries_once_then_succeeds(monkeypatch):
 def test_fails_after_second_invalid_answer(monkeypatch):
     monkeypatch.delenv("LLM_FIXTURES")
     calls = []
-    monkeypatch.setattr(llm, "_call_model", lambda s, u: calls.append(u) or '{"title": ""}')
+    monkeypatch.setattr(llm, "_call_model", lambda s, u, m: calls.append(u) or '{"title": ""}')
     with pytest.raises(LLMError, match="failed validation twice"):
         generate_json("sys", "user", Story)
     assert len(calls) == 2
@@ -61,7 +61,7 @@ def test_fails_after_second_invalid_answer(monkeypatch):
 
 def test_record_saves_fixture_that_replay_can_read(fixtures_dir, monkeypatch):
     monkeypatch.setenv("LLM_FIXTURES", "record")
-    monkeypatch.setattr(llm, "_call_model", lambda s, u: VALID)
+    monkeypatch.setattr(llm, "_call_model", lambda s, u, m: VALID)
     recorded = generate_json("sys", "user", Story, key="rec")
     assert (fixtures_dir / "rec.json").exists()
 

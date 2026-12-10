@@ -46,10 +46,10 @@ def _extract_json(text: str) -> str:
     return text[start : end + 1]
 
 
-def _call_model(system: str, user: str) -> str:
-    model = os.environ.get("LLM_MODEL")
+def _call_model(system: str, user: str, model_env: str = "LLM_MODEL") -> str:
+    model = os.environ.get(model_env) or os.environ.get("LLM_MODEL")
     if not model:
-        raise LLMError("LLM_MODEL is not set")
+        raise LLMError(f"{model_env} (or LLM_MODEL) is not set")
     import anthropic  # imported lazily so replay-only runs do not need the package
 
     client = anthropic.Anthropic()
@@ -62,11 +62,11 @@ def _call_model(system: str, user: str) -> str:
     return "".join(block.text for block in response.content if block.type == "text")
 
 
-def _ask_with_retry(system: str, user: str, model_class: type[T]) -> T:
+def _ask_with_retry(system: str, user: str, model_class: type[T], model_env: str) -> T:
     prompt = user
     error: ValueError | None = None
     for _ in range(2):
-        text = _call_model(system, prompt)
+        text = _call_model(system, prompt, model_env)
         try:
             return model_class.model_validate_json(_extract_json(text))
         except ValueError as exc:  # pydantic ValidationError is a ValueError
@@ -78,15 +78,26 @@ def _ask_with_retry(system: str, user: str, model_class: type[T]) -> T:
     raise LLMError(f"model output failed validation twice: {str(error)[:500]}") from error
 
 
-def generate_json(system: str, user: str, model_class: type[T], *, key: str | None = None) -> T:
-    """Return a validated `model_class` instance, retrying once if validation fails."""
+def generate_json(
+    system: str,
+    user: str,
+    model_class: type[T],
+    *,
+    key: str | None = None,
+    model_env: str = "LLM_MODEL",
+) -> T:
+    """Return a validated `model_class` instance, retrying once if validation fails.
+
+    `model_env` names the env var holding the model; it falls back to LLM_MODEL
+    (for example LLM_MODEL_CHEAP for the review step).
+    """
     mode = fixtures_mode()
     path = fixture_path(system, user, key)
     if mode == "replay":
         if not path.exists():
             raise LLMError(f"no replay fixture at {path}; record one with LLM_FIXTURES=record")
         return model_class.model_validate_json(path.read_text(encoding="utf-8"))
-    result = _ask_with_retry(system, user, model_class)
+    result = _ask_with_retry(system, user, model_class, model_env)
     if mode == "record":
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(result.model_dump_json(indent=2), encoding="utf-8")

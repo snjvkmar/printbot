@@ -126,6 +126,19 @@ class WordList(_Base):
 Content = Worksheet | Quiz | Story | WordSearch
 
 
+# ---------- Validation ----------
+
+class ValidationResult(_Base):
+    ok: bool
+    issues: list[str] = Field(default_factory=list)
+
+
+class LLMReview(_Base):
+    """Issues found by the optional LLM review; an empty list means no problems."""
+
+    issues: list[str] = Field(default_factory=list)
+
+
 # ---------- Channel-agnostic messages ----------
 
 class Attachment(_Base):

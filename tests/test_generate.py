@@ -1,6 +1,15 @@
+import json
+
 import pytest
 
-from app.core.generate import UnsupportedRequest, detect_operation, fixture_key, generate_content
+from app.core import llm
+from app.core.generate import (
+    ContentRejected,
+    UnsupportedRequest,
+    detect_operation,
+    fixture_key,
+    generate_content,
+)
 from app.core.llm import LLMError
 from app.core.schemas import Quiz, RequestSpec, Story, WordSearch, Worksheet
 
@@ -81,3 +90,28 @@ def test_detect_operation(text, expected):
 def test_fixture_key_is_readable_and_stable():
     spec = make_spec(topic="reven og månen", subject="norsk", theme="Vinter")
     assert fixture_key("story", spec, 3) == "story-g2-norsk-reven-og-manen-nb-n3-vinter"
+
+
+def _quiz_json(n_questions: int) -> str:
+    question = {"question": "Hva sier katten?", "options": ["Voff", "Mjau"], "correct_index": 1}
+    return json.dumps({"title": "Dyr", "questions": [question] * n_questions})
+
+
+def test_invalid_content_is_regenerated_once(tmp_path, monkeypatch):
+    monkeypatch.setattr(llm, "FIXTURES_DIR", tmp_path)
+    spec = make_spec()  # quiz, 3 items
+    key = fixture_key("quiz", spec, 3)
+    (tmp_path / f"{key}.json").write_text(_quiz_json(2), encoding="utf-8")  # wrong count
+    (tmp_path / f"{key}-retry.json").write_text(_quiz_json(3), encoding="utf-8")
+    assert len(generate_content(spec).questions) == 3
+
+
+def test_content_rejected_when_retry_also_fails(tmp_path, monkeypatch):
+    monkeypatch.setattr(llm, "FIXTURES_DIR", tmp_path)
+    spec = make_spec()
+    key = fixture_key("quiz", spec, 3)
+    (tmp_path / f"{key}.json").write_text(_quiz_json(2), encoding="utf-8")
+    (tmp_path / f"{key}-retry.json").write_text(_quiz_json(1), encoding="utf-8")
+    with pytest.raises(ContentRejected) as error:
+        generate_content(spec)
+    assert any("expected 3 questions" in issue for issue in error.value.issues)
