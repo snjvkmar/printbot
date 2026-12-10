@@ -1,0 +1,10 @@
+{
+  "type": "game",
+  "grade": 1,
+  "subject": "norsk",
+  "topic": "hunder som hjelper andre",
+  "theme": "redningshunder",
+  "flags": [
+    "character_substituted"
+  ]
+}

@@ -29,6 +29,31 @@ class RequestSpec(_Base):
     flags: list[str] = Field(default_factory=list)  # e.g. "character_substituted"
 
 
+# ---------- Parsing a parent's message ----------
+
+class ClarifyQuestion(_Base):
+    """One short question to send back when a required field is missing."""
+
+    text: str = Field(min_length=1)
+    missing_field: Literal["grade", "topic"]
+
+
+class ParsedRequest(_Base):
+    """What the LLM extracts from a parent's message; every field may be missing."""
+
+    type: ContentType | None = None
+    grade: int | None = None
+    subject: str | None = None
+    topic: str | None = None
+    language: Language | None = None
+    items: int | None = None
+    with_answer_key: bool | None = None
+    theme: str | None = None
+    flags: list[str] = Field(default_factory=list)
+    missing_field: Literal["grade", "topic"] | None = None
+    clarify_question: str | None = None
+
+
 # ---------- Generated content ----------
 
 class Worksheet(_Base):

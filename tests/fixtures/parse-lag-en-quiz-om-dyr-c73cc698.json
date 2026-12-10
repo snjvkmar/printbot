@@ -1,0 +1,7 @@
+{
+  "type": "quiz",
+  "subject": "naturfag",
+  "topic": "dyr",
+  "missing_field": "grade",
+  "clarify_question": "Hvilket trinn går barnet på?"
+}
