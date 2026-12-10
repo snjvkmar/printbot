@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="nb">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Utskriftsark</title>
+<style>
+  body { font-family: system-ui, sans-serif; max-width: 600px; margin: 0 auto; padding: 16px; }
+  #log { min-height: 300px; border: 1px solid #ccc; border-radius: 8px; padding: 12px; margin-bottom: 12px; }
+  .bot { background: #eef; padding: 8px; border-radius: 8px; margin: 6px 0; }
+  .me { background: #efe; padding: 8px; border-radius: 8px; margin: 6px 0; text-align: right; }
+  form { display: flex; gap: 8px; } input { flex: 1; padding: 10px; font-size: 16px; } button { padding: 10px 16px; }
+</style>
+</head>
+<body>
+<h1>Lag et ark</h1>
+<div id="log"></div>
+<form id="f"><input id="t" autocomplete="off" placeholder="Skriv her…"><button>Send</button></form>
+<script>
+let uid = localStorage.getItem("uid");
+if (!uid) { uid = "web-" + crypto.randomUUID(); localStorage.setItem("uid", uid); }
+const log = document.getElementById("log");
+function add(cls, text, href) {
+  const d = document.createElement("div"); d.className = cls;
+  if (href) { const a = document.createElement("a"); a.href = href; a.target = "_blank"; a.textContent = text; d.appendChild(a); }
+  else d.textContent = text;
+  log.appendChild(d);
+}
+function show(messages, pdfUrl) {
+  for (const m of messages) if (m.type === "text") add("bot", m.text);
+  if (pdfUrl) add("bot", "Åpne PDF", pdfUrl);
+}
+async function poll(id) {
+  for (let i = 0; i < 120; i++) {
+    await new Promise(r => setTimeout(r, 2000));
+    const r = await fetch(`/chat/${id}?user_id=${encodeURIComponent(uid)}`);
+    if (!r.ok) return;
+    const b = await r.json();
+    show(b.messages, null);
+    if (b.status === "delivered") { show([], b.pdf_url); return; }
+    if (b.status === "failed" || b.status === "rejected") return;
+  }
+}
+document.getElementById("f").addEventListener("submit", async e => {
+  e.preventDefault();
+  const t = document.getElementById("t"); const text = t.value.trim(); if (!text) return;
+  t.value = ""; add("me", text);
+  const r = await fetch("/chat", { method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ user_id: uid, channel: "webchat", text }) });
+  const b = await r.json(); show(b.messages, null);
+  if (b.request_id) poll(b.request_id);
+});
+</script>
+</body>
+</html>
