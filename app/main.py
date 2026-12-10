@@ -5,6 +5,7 @@ from fastapi.responses import FileResponse
 
 from app.admin import create_admin_router
 from app.channels.webchat import WebChatChannel, create_router
+from app.channels.whatsapp import WhatsAppChannel, create_router as create_whatsapp_router
 from app.gateway import register_channel
 
 STATIC = Path(__file__).parent / "static"
@@ -15,6 +16,10 @@ def create_app() -> FastAPI:
     webchat = WebChatChannel()
     register_channel("webchat", webchat)
     app.include_router(create_router(webchat))
+    whatsapp = WhatsAppChannel.from_env()
+    if whatsapp is not None:
+        register_channel("whatsapp", whatsapp)
+        app.include_router(create_whatsapp_router(whatsapp))
     app.include_router(create_admin_router())
 
     @app.get("/")
