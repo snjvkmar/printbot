@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block style %}
+  .story p { font-size: 16pt; line-height: 1.9; margin: 0 0 5mm; }
+  .questions { break-inside: avoid; margin-top: 8mm; }
+  ol.qs { padding-left: 10mm; margin: 0; }
+  ol.qs li { margin-bottom: 4mm; break-inside: avoid; }
+  .answer-line { display: block; border-bottom: 1px solid #000; height: 9mm; margin-top: 1mm; }
+{% endblock %}
+{% block body %}
+<h1>{{ content.title }}</h1>
+<div class="namebar"><div>Navn: <span></span></div><div>Dato: <span style="width:40mm"></span></div></div>
+<div class="story">
+{% for paragraph in content.paragraphs %}<p>{{ paragraph }}</p>{% endfor %}
+</div>
+{% if content.questions %}
+<div class="questions">
+  <h2>Spørsmål</h2>
+  <ol class="qs">
+  {% for question in content.questions %}
+    <li>{{ question }}<span class="answer-line"></span><span class="answer-line"></span></li>
+  {% endfor %}
+  </ol>
+</div>
+{% endif %}
+{% endblock %}

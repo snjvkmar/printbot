@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block style %}
+  ol.questions { list-style: none; padding: 0; margin: 0; }
+  .q { margin-bottom: 8mm; break-inside: avoid; }
+  .q .text { font-weight: 700; margin-bottom: 2mm; }
+  .q .n { display: inline-block; width: 9mm; }
+  .opt { margin: 0 0 1.5mm 9mm; }
+  .bubble { display: inline-block; width: 5mm; height: 5mm; border: 1px solid #000; border-radius: 50%; vertical-align: middle; margin-right: 3mm; }
+  ol.key { padding-left: 10mm; columns: 2; font-size: 13pt; }
+{% endblock %}
+{% block body %}
+{% set letters = "ABCDEF" %}
+<h1>{{ content.title }}</h1>
+<div class="namebar"><div>Navn: <span></span></div><div>Dato: <span style="width:40mm"></span></div></div>
+<p class="instructions">{{ content.instructions or "Sett ring rundt det riktige svaret." }}</p>
+<ol class="questions">
+{% for q in content.questions %}
+  <li class="q">
+    <div class="text"><span class="n">{{ loop.index }}.</span>{{ q.question }}</div>
+    {% for option in q.options %}
+    <div class="opt"><span class="bubble"></span>{{ letters[loop.index0] }}) {{ option }}</div>
+    {% endfor %}
+  </li>
+{% endfor %}
+</ol>
+<div class="answer-page">
+  <h2>Fasit</h2>
+  <ol class="key">
+  {% for q in content.questions %}<li>{{ letters[q.correct_index] }}) {{ q.options[q.correct_index] }}</li>{% endfor %}
+  </ol>
+</div>
+{% endblock %}

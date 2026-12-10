@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block style %}
+  table.grid { border-collapse: collapse; margin: 0 auto 8mm; }
+  table.grid td { width: var(--cell); height: var(--cell); font-size: var(--fs); text-align: center; vertical-align: middle; border: 0.3mm solid #999; padding: 0; line-height: 1; }
+  table.grid td.hit { font-weight: 700; border: 0.8mm solid #000; border-radius: 2mm; }
+  ul.words { list-style: none; padding: 0; margin: 0; columns: 3; font-size: 14pt; }
+  ul.words li { margin-bottom: 2mm; break-inside: avoid; }
+  .tick { display: inline-block; width: 4mm; height: 4mm; border: 1px solid #000; margin-right: 3mm; vertical-align: middle; }
+{% endblock %}
+{% block body %}
+{% set cols = content.grid[0]|length %}
+{% set cell = [11, 180 / cols]|min %}
+{% set deltas = {"E": [0, 1], "W": [0, -1], "S": [1, 0], "N": [-1, 0], "SE": [1, 1], "SW": [1, -1], "NE": [-1, 1], "NW": [-1, -1]} %}
+{% set ns = namespace(cells=[]) %}
+{% for p in content.solution %}
+  {% set d = deltas[p.direction] %}
+  {% for i in range(p.word|length) %}
+    {% set ns.cells = ns.cells + [[p.row + d[0] * i, p.col + d[1] * i]] %}
+  {% endfor %}
+{% endfor %}
+{% macro grid_table(show_hits) %}
+<table class="grid" style="--cell: {{ cell|round(1) }}mm; --fs: {{ (cell * 1.6)|round(1) }}pt">
+{% for row in content.grid %}{% set r = loop.index0 %}
+  <tr>{% for letter in row %}{% set c = loop.index0 %}<td{% if show_hits and [r, c] in ns.cells %} class="hit"{% endif %}>{{ letter }}</td>{% endfor %}</tr>
+{% endfor %}
+</table>
+{% endmacro %}
+<h1>{{ content.title }}</h1>
+<div class="namebar"><div>Navn: <span></span></div><div>Dato: <span style="width:40mm"></span></div></div>
+<p class="instructions">Finn ordene i rutenettet og sett ring rundt dem.</p>
+{{ grid_table(false) }}
+<ul class="words">
+{% for word in content.words %}<li><span class="tick"></span>{{ word }}</li>{% endfor %}
+</ul>
+{% if content.solution %}
+<div class="answer-page">
+  <h2>Fasit</h2>
+  {{ grid_table(true) }}
+</div>
+{% endif %}
+{% endblock %}
