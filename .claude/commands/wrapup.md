@@ -1,0 +1,1 @@
+Update STATUS.md: mark the finished prompt as done, list files changed (one line), set the next prompt id, list open issues (max 10 lines). Then run: git add -A && git commit with a one-line message. Reply with the single word: done.
