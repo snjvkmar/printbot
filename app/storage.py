@@ -20,6 +20,8 @@ class Storage(Protocol):
 
     def load(self, request_id: str) -> bytes: ...
 
+    def delete(self, request_id: str) -> None: ...
+
 
 class LocalStorage:
     def __init__(self, directory: str | Path):
@@ -31,6 +33,9 @@ class LocalStorage:
 
     def load(self, request_id: str) -> bytes:
         return (self.dir / f"{_check(request_id)}.pdf").read_bytes()
+
+    def delete(self, request_id: str) -> None:
+        (self.dir / f"{_check(request_id)}.pdf").unlink(missing_ok=True)
 
 
 class S3Storage:
@@ -47,6 +52,9 @@ class S3Storage:
 
     def load(self, request_id: str) -> bytes:
         return self.client.get_object(Bucket=self.bucket, Key=f"{_check(request_id)}.pdf")["Body"].read()
+
+    def delete(self, request_id: str) -> None:
+        self.client.delete_object(Bucket=self.bucket, Key=f"{_check(request_id)}.pdf")
 
 
 def get_storage() -> Storage:

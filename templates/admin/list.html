@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="nb"><head><meta charset="utf-8"><title>Review queue</title>
+<style>body{font-family:system-ui,sans-serif;max-width:800px;margin:2rem auto;padding:0 1rem}td,th{padding:.4rem .8rem;text-align:left}</style></head>
+<body>
+<h1>Waiting for review ({{ items|length }})</h1>
+{% if items %}
+<table>
+<tr><th>Created</th><th>Type</th><th>Grade</th><th>Topic</th><th></th></tr>
+{% for r in items %}
+<tr><td>{{ r.created_at.strftime("%Y-%m-%d %H:%M") }}</td><td>{{ r.spec.type }}</td><td>{{ r.spec.grade }}</td><td>{{ r.spec.topic }}</td>
+<td><a href="/admin/{{ r.id }}">Open</a></td></tr>
+{% endfor %}
+</table>
+{% else %}<p>Nothing to review.</p>{% endif %}
+</body></html>

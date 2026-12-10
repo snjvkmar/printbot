@@ -19,15 +19,33 @@ from app.storage import Storage, get_storage
 log = logging.getLogger(__name__)
 
 CONSENT_VERSION = "v1"
-CONSENT_PROMPT = (
-    "Hei! Jeg lager utskriftsklare ark, quizer, spill og historier til barn på 1.–4. trinn. "
-    "Jeg lagrer meldingene dine og hva du ber om, men aldri navn på barn. "
-    "Svar «ja» hvis du godtar dette, så setter vi i gang."
-)
 CONSENT_ACCEPT = {"ja", "ja takk", "jeg godtar", "godtar", "godta", "ok", "yes"}
+DELETE_COMMANDS = {"slett data", "slett dataene mine", "slett alt"}
+PRINTED_YES = {"ja", "ja takk", "yes"}
+PRINTED_NO = {"nei", "nei takk", "no"}
+
+
+def consent_prompt() -> str:
+    """Consent text v1. Controller name and email come from env; the defaults are visible placeholders."""
+    controller = os.environ.get("CONTROLLER_NAME", "[NAVN PÅ BEHANDLINGSANSVARLIG]")
+    email = os.environ.get("CONTROLLER_EMAIL", "[KONTAKT-E-POST]")
+    return (
+        "Hei! Jeg er en robot som lager utskriftsklare ark, quizer, spill og historier til barn på 1.–4. trinn. "
+        f"Behandlingsansvarlig er {controller} ({email}). "
+        "Jeg lagrer meldingene dine, hva du ber om og tilbakemeldingene dine. "
+        "Skriv aldri navn på barnet, for det trenger jeg ikke. "
+        "Dataene brukes bare til å lage arkene og forbedre tjenesten. "
+        "Du kan når som helst skrive «slett data», så sletter jeg alt jeg har om deg. "
+        "Svar «ja» hvis du godtar dette."
+    )
+
+
 WELCOME = "Takk! Hva vil du at jeg skal lage? For eksempel «Lag et matteark med pluss for 2. trinn»."
 WORKING = "Takk, jeg lager det nå. Det tar et lite øyeblikk."
 DELIVERED_CAPTION = "Her er arket ditt! Skriv ut på A4."
+FEEDBACK_QUESTION = "Skrev du ut arket? Svar «ja» eller «nei», eller send et tall fra 1 til 5 for hvor fornøyd du er."
+FEEDBACK_THANKS = "Takk for tilbakemeldingen!"
+DELETED = "Ferdig! Jeg har slettet alt jeg hadde om deg. Skriv til meg igjen hvis du vil lage flere ark."
 APOLOGY = "Beklager, noe gikk galt, og jeg klarte ikke å lage arket. Prøv gjerne igjen om litt."
 UNSUPPORTED = "Beklager, den typen matteoppgaver kan jeg ikke lage ennå. Prøv pluss, minus, gange eller dele."
 PENDING_TTL_SECONDS = 30 * 60
@@ -40,6 +58,13 @@ class Deps:
 
 
 _deps: Deps | None = None
+# channel name -> adapter, so background work (admin approve) can reply on the original channel
+CHANNELS: dict[str, Channel] = {}
+
+
+def register_channel(name: str, channel: Channel) -> None:
+    CHANNELS[name] = channel
+
 # user hash -> (text so far, monotonic time). Lost on restart; fine for the pilot.
 _pending: dict[str, tuple[str, float]] = {}
 
@@ -58,6 +83,16 @@ def get_deps() -> Deps:
     return _deps
 
 
+def _feedback_answer(word: str) -> dict | None:
+    if word in PRINTED_YES:
+        return {"printed": True}
+    if word in PRINTED_NO:
+        return {"printed": False}
+    if word in {"1", "2", "3", "4", "5"}:
+        return {"rating": int(word)}
+    return None
+
+
 def _to(message: InboundMessage) -> str:
     return message.reply_ref or message.user_id
 
@@ -69,17 +104,36 @@ def handle_inbound(message: InboundMessage, channel: Channel, background: Any = 
     key = hash_channel_user(message.channel, message.user_id)
     text = message.text.strip()
 
+    word = text.lower().strip(" .!")
+
     with deps.session_factory() as session:
         user = repo.get_or_create_user(session, message.channel, message.user_id)
+        if word in DELETE_COMMANDS:
+            request_ids = repo.delete_user_data(session, user)
+            session.commit()
+            _pending.pop(key, None)
+            for request_id in request_ids:
+                deps.storage.delete(request_id)
+            channel.send_text(to, DELETED)
+            return None
         if not user.consents:
-            if text.lower().strip(" .!") in CONSENT_ACCEPT:
+            if word in CONSENT_ACCEPT:
                 repo.record_consent(session, user, CONSENT_VERSION)
                 session.commit()
                 channel.send_text(to, WELCOME)
             else:
                 session.commit()
-                channel.send_text(to, CONSENT_PROMPT)
+                channel.send_text(to, consent_prompt())
             return None
+
+        answer = _feedback_answer(word)
+        if answer:
+            unrated = repo.latest_unrated_request(session, user)
+            if unrated is not None:
+                repo.add_feedback(session, unrated.id, **answer)
+                session.commit()
+                channel.send_text(to, FEEDBACK_THANKS)
+                return None
 
         pending = _pending.pop(key, None)
         if pending and time.monotonic() - pending[1] <= PENDING_TTL_SECONDS:
@@ -144,3 +198,4 @@ def deliver_request(request_id: str, channel: Channel, deps: Deps) -> None:
     pdf = deps.storage.load(request_id)
     channel.send_document(to, f"ark-{request_id[:8]}.pdf", pdf, DELIVERED_CAPTION)
     _finish(deps, request_id, DELIVERED)
+    channel.send_text(to, FEEDBACK_QUESTION)

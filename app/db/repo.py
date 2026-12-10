@@ -4,7 +4,7 @@ from __future__ import annotations
 import uuid
 from datetime import datetime, timezone
 
-from sqlalchemy import select
+from sqlalchemy import delete, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -83,3 +83,26 @@ def mark_message_seen(session: Session, message_id: str) -> bool:
     except IntegrityError:
         return False
     return True
+
+
+def latest_unrated_request(session: Session, user: User) -> Request | None:
+    """Most recent delivered request of the user that has no feedback yet."""
+    return session.scalar(
+        select(Request)
+        .where(Request.user_id == user.id, Request.status == DELIVERED)
+        .where(~select(Feedback.id).where(Feedback.request_id == Request.id).exists())
+        .order_by(Request.delivered_at.desc())
+        .limit(1)
+    )
+
+
+def delete_user_data(session: Session, user: User) -> list[str]:
+    """Erase the user and everything linked to them. Returns the request ids (for stored PDFs)."""
+    ids = list(session.scalars(select(Request.id).where(Request.user_id == user.id)))
+    if ids:
+        session.execute(delete(Feedback).where(Feedback.request_id.in_(ids)))
+        session.execute(delete(Request).where(Request.id.in_(ids)))
+    session.execute(delete(Consent).where(Consent.user_id == user.id))
+    session.delete(user)
+    session.flush()
+    return ids

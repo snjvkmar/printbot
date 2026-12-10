@@ -38,7 +38,7 @@ def texts(resp):
 
 def test_consent_then_math_request_delivers_pdf(client):
     first = say(client, "p1", MATH)
-    assert gateway.CONSENT_PROMPT in texts(first) and first.json()["request_id"] is None
+    assert gateway.consent_prompt() in texts(first) and first.json()["request_id"] is None
     assert gateway.WELCOME in texts(say(client, "p1", "ja"))
     resp = say(client, "p1", MATH)
     rid = resp.json()["request_id"]
@@ -88,3 +88,43 @@ def test_other_user_cannot_read_request(client):
 
 def test_wrong_channel_is_400(client):
     assert say(client, "p6", "hei", channel="whatsapp").status_code == 400
+
+
+def _delivered(client, user):
+    accept(client, user)
+    return say(client, user, MATH).json()["request_id"]
+
+
+def test_consent_text_has_placeholders_and_delete_hint(client, monkeypatch):
+    text = texts(say(client, "c1", "hei"))[0]
+    assert "[NAVN PÅ BEHANDLINGSANSVARLIG]" in text and "slett data" in text
+    monkeypatch.setenv("CONTROLLER_NAME", "Hei Skole AS")
+    monkeypatch.setenv("CONTROLLER_EMAIL", "post@example.no")
+    text = texts(say(client, "c2", "hei"))[0]
+    assert "Hei Skole AS" in text and "post@example.no" in text
+
+
+def test_feedback_is_asked_and_stored(client):
+    rid = _delivered(client, "f1")
+    messages = client.get(f"/chat/{rid}", params={"user_id": "f1"}).json()["messages"]
+    assert gateway.FEEDBACK_QUESTION in [m["text"] for m in messages]
+    assert gateway.FEEDBACK_THANKS in texts(say(client, "f1", "ja"))
+    with client.app.dependency_overrides[gateway.get_deps]().session_factory() as session:
+        from app.db.models import Feedback
+
+        fb = session.query(Feedback).one()
+        assert fb.request_id == rid and fb.printed == 1
+
+
+def test_delete_my_data_erases_rows_and_pdfs(client, tmp_path):
+    rid = _delivered(client, "d1")
+    assert (tmp_path / f"{rid}.pdf").exists()
+    assert gateway.DELETED in texts(say(client, "d1", "Slett data"))
+    assert not (tmp_path / f"{rid}.pdf").exists()
+    deps = client.app.dependency_overrides[gateway.get_deps]()
+    from app.db.models import Consent, Request, User
+
+    with deps.session_factory() as session:
+        assert session.query(User).count() == 0
+        assert session.query(Request).count() == 0 and session.query(Consent).count() == 0
+    assert client.get(f"/chat/{rid}", params={"user_id": "d1"}).status_code == 404
