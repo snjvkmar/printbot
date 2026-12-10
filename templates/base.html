@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="nb">
+<head>
+<meta charset="utf-8">
+<title>{% block title %}{{ content.title }}{% endblock %}</title>
+<style>
+  @font-face { font-family: "Andika"; font-weight: 400; src: url("{{ fonts_dir }}/Andika-Regular.ttf"); }
+  @font-face { font-family: "Andika"; font-weight: 700; src: url("{{ fonts_dir }}/Andika-Bold.ttf"); }
+  @page { size: A4; margin: 15mm; }
+  html { font-family: "Andika", sans-serif; font-size: 14pt; color: #000; background: #fff; }
+  body { margin: 0; line-height: 1.5; }
+  h1 { font-size: 24pt; margin: 0 0 4mm; text-align: center; }
+  h2 { font-size: 16pt; margin: 0 0 4mm; }
+  .namebar { display: flex; justify-content: space-between; margin-bottom: 8mm; font-size: 12pt; }
+  .namebar span { display: inline-block; border-bottom: 1px solid #000; width: 80mm; height: 8mm; }
+  .instructions { margin: 0 0 8mm; font-size: 13pt; }
+  .answer-page { break-before: page; }
+  {% block style %}{% endblock %}
+</style>
+</head>
+<body>
+{% block body %}{% endblock %}
+</body>
+</html>

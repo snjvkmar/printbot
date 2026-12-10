@@ -20,7 +20,7 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-dev = ["pytest"]
+dev = ["pytest", "pypdf"]
 
 [tool.setuptools.packages.find]
 include = ["app*"]
