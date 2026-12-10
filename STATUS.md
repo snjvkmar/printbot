@@ -1,6 +1,6 @@
 # Status
-Last done: P0 (skeleton)
-Next: P1 (schemas)
-Files changed last: pyproject.toml, .gitignore, CLAUDE.md, STATUS.md, .claude/commands/wrapup.md, app/**/__init__.py, tests/test_smoke.py
-Open issues (max 10 lines): none
-Cost log: P0 ...
+Last done: P1 (schemas)
+Next: P2 (PDF renderer and worksheet template)
+Files changed last: app/core/schemas.py, tests/test_schemas.py, STATUS.md
+Open issues (max 10 lines): .claude/settings.json deny rules for .env and out/ not added yet
+Cost log: P0 ..., P1 ...
