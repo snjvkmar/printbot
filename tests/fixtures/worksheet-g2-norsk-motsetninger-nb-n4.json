@@ -1,0 +1,6 @@
+{
+  "title": "Motsetninger",
+  "instructions": "Skriv ordet som betyr det motsatte.",
+  "items": ["stor – ___", "varm – ___", "dag – ___", "opp – ___"],
+  "answer_key": ["liten", "kald", "natt", "ned"]
+}

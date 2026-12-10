@@ -91,6 +91,13 @@ class WordSearch(_Base):
         return self
 
 
+class WordList(_Base):
+    """Words chosen by the LLM for a word search; the grid itself is built in code."""
+
+    title: str = Field(min_length=1)
+    words: list[str] = Field(min_length=3, max_length=30)
+
+
 Content = Worksheet | Quiz | Story | WordSearch
 
 

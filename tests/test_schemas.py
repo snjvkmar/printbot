@@ -7,6 +7,7 @@ from app.core.schemas import (
     Quiz,
     RequestSpec,
     Story,
+    WordList,
     WordSearch,
     Worksheet,
 )
@@ -102,3 +103,12 @@ def test_outbound_message_valid():
 def test_outbound_message_rejects_unknown_field():
     with pytest.raises(ValidationError):
         OutboundMessage(user_id="u_1", channel="webchat", child_name="Ola")
+
+
+def test_wordlist_valid():
+    assert WordList(title="Finn dyrene", words=["katt", "hund", "fisk"]).title == "Finn dyrene"
+
+
+def test_wordlist_too_short_rejected():
+    with pytest.raises(ValidationError):
+        WordList(title="Finn dyrene", words=["katt"])

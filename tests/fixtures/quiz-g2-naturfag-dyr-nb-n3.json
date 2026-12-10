@@ -1,0 +1,9 @@
+{
+  "title": "Dyrequiz",
+  "instructions": "Sett ring rundt det riktige svaret.",
+  "questions": [
+    {"question": "Hva sier katten?", "options": ["Voff", "Mjau", "Mø"], "correct_index": 1},
+    {"question": "Hvilket dyr har lang snabel?", "options": ["Elefant", "Ku", "Hest"], "correct_index": 0},
+    {"question": "Hvor mange bein har en edderkopp?", "options": ["6", "8", "10"], "correct_index": 1}
+  ]
+}
