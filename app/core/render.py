@@ -6,7 +6,7 @@ from pathlib import Path
 from jinja2 import Environment, FileSystemLoader, select_autoescape
 from weasyprint import HTML
 
-from app.core.schemas import Content
+from app.core.schemas import Content, Quiz, Story, WordSearch
 
 ROOT = Path(__file__).resolve().parents[2]
 TEMPLATES_DIR = ROOT / "templates"
@@ -16,6 +16,17 @@ _env = Environment(
     loader=FileSystemLoader(str(TEMPLATES_DIR)),
     autoescape=select_autoescape(["html"]),
 )
+
+
+def template_for(content: Content) -> str:
+    """Name of the template that renders this content type."""
+    if isinstance(content, Quiz):
+        return "quiz"
+    if isinstance(content, Story):
+        return "story"
+    if isinstance(content, WordSearch):
+        return "wordsearch"
+    return "worksheet"
 
 
 def render_pdf(content: Content, template_name: str) -> bytes:

@@ -1,0 +1,96 @@
+{
+  "title": "Quiz om solsystemet",
+  "instructions": "Sett ring rundt det riktige svaret.",
+  "questions": [
+    {
+      "question": "Hvilken planet er nærmest sola?",
+      "options": [
+        "Venus",
+        "Merkur",
+        "Mars"
+      ],
+      "correct_index": 1
+    },
+    {
+      "question": "Hva kaller vi stjernen vi går rundt?",
+      "options": [
+        "Månen",
+        "Sola",
+        "Jorda"
+      ],
+      "correct_index": 1
+    },
+    {
+      "question": "Hvilken planet kalles den røde planeten?",
+      "options": [
+        "Mars",
+        "Jupiter",
+        "Saturn"
+      ],
+      "correct_index": 0
+    },
+    {
+      "question": "Hvilken planet er størst?",
+      "options": [
+        "Jorda",
+        "Jupiter",
+        "Neptun"
+      ],
+      "correct_index": 1
+    },
+    {
+      "question": "Hva går månen rundt?",
+      "options": [
+        "Sola",
+        "Jorda",
+        "Mars"
+      ],
+      "correct_index": 1
+    },
+    {
+      "question": "Hvilken planet har tydelige ringer rundt seg?",
+      "options": [
+        "Saturn",
+        "Merkur",
+        "Venus"
+      ],
+      "correct_index": 0
+    },
+    {
+      "question": "Hvor mange planeter er det i solsystemet vårt?",
+      "options": [
+        "6",
+        "8",
+        "10"
+      ],
+      "correct_index": 1
+    },
+    {
+      "question": "Hva kaller vi en liten stein som brenner opp i lufta og lager et lysglimt?",
+      "options": [
+        "Meteor",
+        "Komet",
+        "Planet"
+      ],
+      "correct_index": 0
+    },
+    {
+      "question": "Hvilken planet bor vi på?",
+      "options": [
+        "Mars",
+        "Jorda",
+        "Venus"
+      ],
+      "correct_index": 1
+    },
+    {
+      "question": "Hva er sola?",
+      "options": [
+        "En planet",
+        "En måne",
+        "En stjerne"
+      ],
+      "correct_index": 2
+    }
+  ]
+}

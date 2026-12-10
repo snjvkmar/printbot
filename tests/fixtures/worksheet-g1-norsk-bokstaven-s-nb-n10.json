@@ -1,0 +1,28 @@
+{
+  "title": "Bokstaven S",
+  "instructions": "Sett ring rundt ordene som begynner på S.",
+  "items": [
+    "sol",
+    "bil",
+    "sko",
+    "hus",
+    "sau",
+    "katt",
+    "sofa",
+    "bok",
+    "stol",
+    "ball"
+  ],
+  "answer_key": [
+    "ja",
+    "nei",
+    "ja",
+    "nei",
+    "ja",
+    "nei",
+    "ja",
+    "nei",
+    "ja",
+    "nei"
+  ]
+}
