@@ -1,0 +1,27 @@
+services:
+  app:
+    build: .
+    ports: ["8000:8000"]
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql+psycopg://printbot:printbot@db:5432/printbot
+    volumes:
+      - pdfs:/data/pdfs
+    depends_on:
+      db:
+        condition: service_healthy
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: printbot
+      POSTGRES_PASSWORD: printbot
+      POSTGRES_DB: printbot
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U printbot"]
+      interval: 5s
+      retries: 10
+volumes:
+  pdfs:
+  pgdata:

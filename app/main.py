@@ -22,6 +22,10 @@ def create_app() -> FastAPI:
         app.include_router(create_whatsapp_router(whatsapp))
     app.include_router(create_admin_router())
 
+    @app.get("/healthz")
+    def healthz():
+        return {"ok": True}
+
     @app.get("/")
     def index():
         return FileResponse(STATIC / "chat.html")
