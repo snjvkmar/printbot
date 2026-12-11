@@ -8,12 +8,13 @@ from dataclasses import dataclass
 from typing import Any
 
 from app.channels.base import Channel
+from app.core.llm import estimate_cost_cents, track_usage
 from app.core.generate import ContentRejected, UnsupportedRequest, generate_content
 from app.core.parse import parse_request
 from app.core.render import render_pdf, template_for
 from app.core.schemas import ClarifyQuestion, InboundMessage, RequestSpec
 from app.db import repo
-from app.db.models import DELIVERED, FAILED, PENDING_REVIEW, REJECTED, Base, Request, hash_channel_user, make_engine, make_session_factory
+from app.db.models import DELIVERED, PENDING, FAILED, PENDING_REVIEW, REJECTED, Base, Request, hash_channel_user, make_engine, make_session_factory
 from app.storage import Storage, get_storage
 
 log = logging.getLogger(__name__)
@@ -48,6 +49,9 @@ FEEDBACK_THANKS = "Takk for tilbakemeldingen!"
 DELETED = "Ferdig! Jeg har slettet alt jeg hadde om deg. Skriv til meg igjen hvis du vil lage flere ark."
 APOLOGY = "Beklager, noe gikk galt, og jeg klarte ikke å lage arket. Prøv gjerne igjen om litt."
 UNSUPPORTED = "Beklager, den typen matteoppgaver kan jeg ikke lage ennå. Prøv pluss, minus, gange eller dele."
+NOT_ALLOWED = "Tjenesten er foreløpig bare åpen for pilotbrukere. Takk for interessen!"
+USER_LIMIT = "Du har brukt dagens {n} ark. Prøv igjen i morgen!"
+SPEND_CAP = "Tjenesten hviler til i morgen. Prøv igjen da!"
 PENDING_TTL_SECONDS = 30 * 60
 
 
@@ -67,6 +71,19 @@ def register_channel(name: str, channel: Channel) -> None:
 
 # user hash -> (text so far, monotonic time). Lost on restart; fine for the pilot.
 _pending: dict[str, tuple[str, float]] = {}
+
+
+def _int_env(name: str, default: int) -> int:
+    try:
+        return int(os.environ.get(name, default))
+    except ValueError:
+        return default
+
+
+def _allowed(channel: str, raw_id: str) -> bool:
+    """PILOT_ALLOWLIST: comma-separated user hashes (see scripts/hash_user.py). Empty means open."""
+    allow = {h.strip() for h in os.environ.get("PILOT_ALLOWLIST", "").split(",") if h.strip()}
+    return not allow or hash_channel_user(channel, raw_id) in allow
 
 
 def default_deps() -> Deps:
@@ -105,6 +122,10 @@ def handle_inbound(message: InboundMessage, channel: Channel, background: Any = 
     text = message.text.strip()
 
     word = text.lower().strip(" .!")
+
+    if not _allowed(message.channel, message.user_id):
+        channel.send_text(to, NOT_ALLOWED)
+        return None
 
     with deps.session_factory() as session:
         user = repo.get_or_create_user(session, message.channel, message.user_id)
@@ -146,6 +167,16 @@ def handle_inbound(message: InboundMessage, channel: Channel, background: Any = 
             channel.send_text(to, result.text)
             return None
 
+        if repo.spend_today_cents(session) >= _int_env("DAILY_SPEND_CAP_CENTS", 500):
+            session.commit()
+            channel.send_text(to, SPEND_CAP)
+            return None
+        limit = _int_env("DAILY_LIMIT_PER_USER", 5)
+        if repo.requests_today(session, user) >= limit:
+            session.commit()
+            channel.send_text(to, USER_LIMIT.format(n=limit))
+            return None
+
         req = repo.create_request(session, user, result.model_dump_json(), reply_ref=to)
         session.commit()
         request_id = req.id
@@ -171,7 +202,15 @@ def process_request(request_id: str, channel: Channel, deps: Deps) -> None:
         spec = RequestSpec.model_validate_json(req.spec_json)
         to = req.reply_ref
     try:
-        content = generate_content(spec)
+        with track_usage() as usage:
+            try:
+                content = generate_content(spec)
+            finally:
+                cents = estimate_cost_cents(usage)
+                log.info("request %s tokens in=%d out=%d cost_cents=%d", request_id, usage.input_tokens, usage.output_tokens, cents)
+                with deps.session_factory() as session:
+                    repo.update_status(session, request_id, PENDING, cost_cents=cents)
+                    session.commit()
         deps.storage.save(request_id, render_pdf(content, template_for(content)))
     except UnsupportedRequest:
         _finish(deps, request_id, REJECTED)

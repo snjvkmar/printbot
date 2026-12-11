@@ -9,8 +9,12 @@ invalidate saved fixtures.
 """
 from __future__ import annotations
 
+import contextlib
+import contextvars
 import hashlib
+import math
 import os
+from dataclasses import dataclass
 from pathlib import Path
 from typing import TypeVar
 
@@ -25,6 +29,42 @@ MAX_TOKENS = 4096
 
 class LLMError(RuntimeError):
     pass
+
+
+@dataclass
+class Usage:
+    input_tokens: int = 0
+    output_tokens: int = 0
+
+
+_usage: contextvars.ContextVar[Usage | None] = contextvars.ContextVar("llm_usage", default=None)
+
+
+@contextlib.contextmanager
+def track_usage():
+    """Collect token usage of every live LLM call made inside the block (in this thread)."""
+    usage = Usage()
+    token = _usage.set(usage)
+    try:
+        yield usage
+    finally:
+        _usage.reset(token)
+
+
+def record_usage(input_tokens: int, output_tokens: int) -> None:
+    usage = _usage.get()
+    if usage is not None:
+        usage.input_tokens += input_tokens
+        usage.output_tokens += output_tokens
+
+
+def estimate_cost_cents(usage: Usage) -> int:
+    """Rounded up to whole cents. Prices in USD per million tokens from LLM_PRICE_IN / LLM_PRICE_OUT
+    (defaults 3 and 15); one price pair covers all models, so the cheap review model is overestimated."""
+    price_in = float(os.environ.get("LLM_PRICE_IN", "3"))
+    price_out = float(os.environ.get("LLM_PRICE_OUT", "15"))
+    dollars = (usage.input_tokens * price_in + usage.output_tokens * price_out) / 1_000_000
+    return math.ceil(round(dollars * 100, 6))
 
 
 def fixtures_mode() -> str:
@@ -59,6 +99,7 @@ def _call_model(system: str, user: str, model_env: str = "LLM_MODEL") -> str:
         system=system,
         messages=[{"role": "user", "content": user}],
     )
+    record_usage(response.usage.input_tokens, response.usage.output_tokens)
     return "".join(block.text for block in response.content if block.type == "text")
 
 

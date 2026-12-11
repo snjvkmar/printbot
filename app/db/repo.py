@@ -4,7 +4,7 @@ from __future__ import annotations
 import uuid
 from datetime import datetime, timezone
 
-from sqlalchemy import delete, select
+from sqlalchemy import delete, func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -106,3 +106,17 @@ def delete_user_data(session: Session, user: User) -> list[str]:
     session.delete(user)
     session.flush()
     return ids
+
+
+def _start_of_utc_day() -> datetime:
+    return datetime.now(timezone.utc).replace(hour=0, minute=0, second=0, microsecond=0)
+
+
+def requests_today(session: Session, user: User) -> int:
+    return session.scalar(
+        select(func.count()).select_from(Request).where(Request.user_id == user.id, Request.created_at >= _start_of_utc_day())
+    ) or 0
+
+
+def spend_today_cents(session: Session) -> int:
+    return session.scalar(select(func.coalesce(func.sum(Request.cost_cents), 0)).where(Request.created_at >= _start_of_utc_day())) or 0
