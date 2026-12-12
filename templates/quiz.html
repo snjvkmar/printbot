@@ -11,8 +11,8 @@
 {% block body %}
 {% set letters = "ABCDEF" %}
 <h1>{{ content.title }}</h1>
-<div class="namebar"><div>Navn: <span></span></div><div>Dato: <span style="width:40mm"></span></div></div>
-<p class="instructions">{{ content.instructions or "Sett ring rundt det riktige svaret." }}</p>
+<div class="namebar"><div>{{ L.name }}: <span></span></div><div>{{ L.date }}: <span style="width:40mm"></span></div></div>
+<p class="instructions">{{ content.instructions or L.pick_answer }}</p>
 <ol class="questions">
 {% for q in content.questions %}
   <li class="q">
@@ -24,7 +24,7 @@
 {% endfor %}
 </ol>
 <div class="answer-page">
-  <h2>Fasit</h2>
+  <h2>{{ L.answer_key }}</h2>
   <ol class="key">
   {% for q in content.questions %}<li>{{ letters[q.correct_index] }}) {{ q.options[q.correct_index] }}</li>{% endfor %}
   </ol>

@@ -7,7 +7,7 @@
 {% endblock %}
 {% block body %}
 <h1>{{ content.title }}</h1>
-<div class="namebar"><div>Navn: <span></span></div><div>Dato: <span style="width:40mm"></span></div></div>
+<div class="namebar"><div>{{ L.name }}: <span></span></div><div>{{ L.date }}: <span style="width:40mm"></span></div></div>
 {% if content.instructions %}<p class="instructions">{{ content.instructions }}</p>{% endif %}
 <ol class="items">
 {% for item in content.items %}
@@ -16,7 +16,7 @@
 </ol>
 {% if content.answer_key %}
 <div class="answer-page">
-  <h2>Fasit</h2>
+  <h2>{{ L.answer_key }}</h2>
   <ol class="key">
   {% for answer in content.answer_key %}<li>{{ answer }}</li>{% endfor %}
   </ol>

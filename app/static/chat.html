@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Utskriftsark</title>
+<title>Printables</title>
 <style>
   body { font-family: system-ui, sans-serif; max-width: 600px; margin: 0 auto; padding: 16px; }
   #log { min-height: 300px; border: 1px solid #ccc; border-radius: 8px; padding: 12px; margin-bottom: 12px; }
@@ -13,10 +13,18 @@
 </style>
 </head>
 <body>
-<h1>Lag et ark</h1>
+<h1 id="h"></h1>
 <div id="log"></div>
-<form id="f"><input id="t" autocomplete="off" placeholder="Skriv her…"><button>Send</button></form>
+<form id="f"><input id="t" autocomplete="off"><button id="b"></button></form>
 <script>
+// Page text follows the browser language; the bot replies in the language each message is written in.
+const nb = /^(nb|nn|no)\b/i.test(navigator.language || "");
+const UI = nb ? { title: "Lag et ark", hint: "Skriv her…", send: "Send", pdf: "Åpne PDF" }
+              : { title: "Make a sheet", hint: "Type here…", send: "Send", pdf: "Open PDF" };
+document.documentElement.lang = nb ? "nb" : "en";
+document.getElementById("h").textContent = UI.title;
+document.getElementById("t").placeholder = UI.hint;
+document.getElementById("b").textContent = UI.send;
 let uid = localStorage.getItem("uid");
 if (!uid) { uid = "web-" + crypto.randomUUID(); localStorage.setItem("uid", uid); }
 const log = document.getElementById("log");
@@ -28,7 +36,7 @@ function add(cls, text, href) {
 }
 function show(messages, pdfUrl) {
   for (const m of messages) if (m.type === "text") add("bot", m.text);
-  if (pdfUrl) add("bot", "Åpne PDF", pdfUrl);
+  if (pdfUrl) add("bot", UI.pdf, pdfUrl);
 }
 async function poll(id) {
   for (let i = 0; i < 120; i++) {
@@ -46,7 +54,7 @@ document.getElementById("f").addEventListener("submit", async e => {
   const t = document.getElementById("t"); const text = t.value.trim(); if (!text) return;
   t.value = ""; add("me", text);
   const r = await fetch("/chat", { method: "POST", headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ user_id: uid, channel: "webchat", text }) });
+    body: JSON.stringify({ user_id: uid, channel: "webchat", text, locale: navigator.language || "nb-NO" }) });
   const b = await r.json(); show(b.messages, null);
   if (b.request_id) poll(b.request_id);
 });

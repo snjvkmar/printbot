@@ -9,7 +9,8 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 from app import gateway
-from app.channels.whatsapp import TEXT_ONLY, WhatsAppChannel, create_router
+from app.channels.whatsapp import WhatsAppChannel, create_router
+from app.core.i18n import t, t_both
 from app.db.models import Base, make_engine, make_session_factory
 from app.storage import LocalStorage
 
@@ -104,7 +105,7 @@ def test_full_flow_sends_pdf_as_document(env):
     assert len(docs) == 1 and docs[0]["document"]["id"] == "media-1" and docs[0]["document"]["filename"].endswith(".pdf")
     upload = next(r for r in sent if r.url.path.endswith("/media"))
     assert b"%PDF" in upload.content
-    assert bodies(sent)[-1]["text"]["body"] == gateway.FEEDBACK_QUESTION
+    assert bodies(sent)[-1]["text"]["body"] == t("feedback_question")
 
 
 def test_status_updates_are_ignored(env):
@@ -116,7 +117,7 @@ def test_status_updates_are_ignored(env):
 def test_non_text_message_gets_hint(env):
     client, _, sent = env
     post(client, load("image_message.json"))
-    assert [b["text"]["body"] for b in bodies(sent)] == [TEXT_ONLY]
+    assert [b["text"]["body"] for b in bodies(sent)] == [t_both("text_only")]
 
 
 def test_closed_service_window_sends_nothing(env):

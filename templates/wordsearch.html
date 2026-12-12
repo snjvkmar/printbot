@@ -26,15 +26,15 @@
 </table>
 {% endmacro %}
 <h1>{{ content.title }}</h1>
-<div class="namebar"><div>Navn: <span></span></div><div>Dato: <span style="width:40mm"></span></div></div>
-<p class="instructions">Finn ordene i rutenettet og sett ring rundt dem.</p>
+<div class="namebar"><div>{{ L.name }}: <span></span></div><div>{{ L.date }}: <span style="width:40mm"></span></div></div>
+<p class="instructions">{{ L.find_words }}</p>
 {{ grid_table(false) }}
 <ul class="words">
 {% for word in content.words %}<li><span class="tick"></span>{{ word }}</li>{% endfor %}
 </ul>
 {% if content.solution %}
 <div class="answer-page">
-  <h2>Fasit</h2>
+  <h2>{{ L.answer_key }}</h2>
   {{ grid_table(true) }}
 </div>
 {% endif %}

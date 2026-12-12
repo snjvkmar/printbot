@@ -35,7 +35,7 @@ def run_one(case: dict) -> tuple[bool, str]:
         if isinstance(result, ClarifyQuestion):
             return True, f"asked about {result.missing_field}: {result.text}"
         content = generate_content(result)
-        pdf = render_pdf(content, template_for(content))
+        pdf = render_pdf(content, template_for(content), result.language)
     except ContentRejected as exc:
         return False, "rejected: " + "; ".join(exc.issues)
     except (UnsupportedRequest, LLMError) as exc:

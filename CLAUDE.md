@@ -10,7 +10,7 @@ Channel adapters (app/channels) -> gateway (app/gateway.py) -> core pipeline (ap
 - Anything with a right answer (math, word search, answer keys) is computed in code, never by the LLM.
 - LLM calls go through app/core/llm.py only. Tests use replay fixtures, never the live API.
 - No children's names stored. Pseudonymous user ids only.
-- Output in Norwegian bokmal; code, comments and commits in English.
+- Replies and printed content follow the parent's language: Norwegian bokmal by default, English when they write in English (texts in app/core/i18n.py). Code, comments and commits in English.
 - Make the smallest change that satisfies the task. Do not refactor unrelated files.
 - Run only the tests relevant to the task. Do not run the full suite unless asked.
 - Keep replies short: 5 lines or fewer unless asked.

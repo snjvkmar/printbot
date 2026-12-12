@@ -14,11 +14,11 @@ from jinja2 import Environment, FileSystemLoader, select_autoescape
 from sqlalchemy import select
 
 from app import gateway
+from app.core.i18n import t
 from app.core.render import TEMPLATES_DIR
 from app.db import repo
 from app.db.models import PENDING_REVIEW, REJECTED, Request, User
 
-REJECT_MESSAGE = "Beklager, jeg kunne ikke lage dette arket: {reason} Prøv gjerne å formulere ønsket på en annen måte."
 _basic = HTTPBasic(auto_error=False)
 _env = Environment(loader=FileSystemLoader(TEMPLATES_DIR / "admin"), autoescape=select_autoescape(["html"]))
 
@@ -85,12 +85,13 @@ def create_admin_router() -> APIRouter:
             req = _pending(session, request_id)
             if req.status != PENDING_REVIEW:
                 raise HTTPException(409, "request is not waiting for review")
-            channel = gateway.CHANNELS.get(session.get(User, req.user_id).channel)
+            owner = session.get(User, req.user_id)
+            channel, lang = gateway.CHANNELS.get(owner.channel), owner.language
             to = req.reply_ref
             repo.update_status(session, request_id, REJECTED, clear_reply_ref=True)
             session.commit()
         if channel is not None and to:
-            channel.send_text(to, REJECT_MESSAGE.format(reason=reason.strip().rstrip(".") + "."))
+            channel.send_text(to, t("rejected", lang, reason=reason.strip().rstrip(".") + "."))
         return RedirectResponse("/admin", status_code=303)
 
     return router

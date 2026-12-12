@@ -18,6 +18,16 @@ _env = Environment(
 )
 
 
+LABELS = {
+    "nb": {"name": "Navn", "date": "Dato", "answer_key": "Fasit", "questions": "Spørsmål",
+           "pick_answer": "Sett ring rundt det riktige svaret.", "find_words": "Finn ordene i rutenettet og sett ring rundt dem."},
+    "nn": {"name": "Namn", "date": "Dato", "answer_key": "Fasit", "questions": "Spørsmål",
+           "pick_answer": "Set ring rundt det rette svaret.", "find_words": "Finn orda i rutenettet og set ring rundt dei."},
+    "en": {"name": "Name", "date": "Date", "answer_key": "Answer key", "questions": "Questions",
+           "pick_answer": "Circle the correct answer.", "find_words": "Find the words in the grid and circle them."},
+}
+
+
 def template_for(content: Content) -> str:
     """Name of the template that renders this content type."""
     if isinstance(content, Quiz):
@@ -29,8 +39,9 @@ def template_for(content: Content) -> str:
     return "worksheet"
 
 
-def render_pdf(content: Content, template_name: str) -> bytes:
-    """Render `content` with templates/<template_name>.html and return PDF bytes."""
+def render_pdf(content: Content, template_name: str, language: str = "nb") -> bytes:
+    """Render `content` with templates/<template_name>.html and return PDF bytes.
+    `language` (nb, nn or en) picks the fixed labels such as Name, Date and Answer key."""
     template = _env.get_template(f"{template_name}.html")
-    html = template.render(content=content, fonts_dir=FONTS_DIR.as_uri())
+    html = template.render(content=content, fonts_dir=FONTS_DIR.as_uri(), lang=language, L=LABELS.get(language, LABELS["nb"]))
     return HTML(string=html, base_url=str(ROOT)).write_pdf()

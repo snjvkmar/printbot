@@ -3,6 +3,7 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 from app import gateway
+from app.core.i18n import t
 from app.channels.webchat import WebChatChannel, create_router
 from app.db.models import Base, make_engine, make_session_factory
 from app.storage import LocalStorage
@@ -39,7 +40,7 @@ def texts(resp):
 def test_consent_then_math_request_delivers_pdf(client):
     first = say(client, "p1", MATH)
     assert gateway.consent_prompt() in texts(first) and first.json()["request_id"] is None
-    assert gateway.WELCOME in texts(say(client, "p1", "ja"))
+    assert t("welcome") in texts(say(client, "p1", "ja"))
     resp = say(client, "p1", MATH)
     rid = resp.json()["request_id"]
     assert rid
@@ -76,7 +77,7 @@ def test_failure_sends_apology(client, monkeypatch):
     rid = say(client, "p4", MATH).json()["request_id"]
     body = client.get(f"/chat/{rid}", params={"user_id": "p4"}).json()
     assert body["status"] == "failed"
-    assert gateway.APOLOGY in [m["text"] for m in body["messages"]]
+    assert t("apology") in [m["text"] for m in body["messages"]]
 
 
 def test_other_user_cannot_read_request(client):
@@ -107,8 +108,8 @@ def test_consent_text_has_placeholders_and_delete_hint(client, monkeypatch):
 def test_feedback_is_asked_and_stored(client):
     rid = _delivered(client, "f1")
     messages = client.get(f"/chat/{rid}", params={"user_id": "f1"}).json()["messages"]
-    assert gateway.FEEDBACK_QUESTION in [m["text"] for m in messages]
-    assert gateway.FEEDBACK_THANKS in texts(say(client, "f1", "ja"))
+    assert t("feedback_question") in [m["text"] for m in messages]
+    assert t("feedback_thanks") in texts(say(client, "f1", "ja"))
     with client.app.dependency_overrides[gateway.get_deps]().session_factory() as session:
         from app.db.models import Feedback
 
@@ -119,7 +120,7 @@ def test_feedback_is_asked_and_stored(client):
 def test_delete_my_data_erases_rows_and_pdfs(client, tmp_path):
     rid = _delivered(client, "d1")
     assert (tmp_path / f"{rid}.pdf").exists()
-    assert gateway.DELETED in texts(say(client, "d1", "Slett data"))
+    assert t("deleted") in texts(say(client, "d1", "Slett data"))
     assert not (tmp_path / f"{rid}.pdf").exists()
     deps = client.app.dependency_overrides[gateway.get_deps]()
     from app.db.models import Consent, Request, User
@@ -128,3 +129,40 @@ def test_delete_my_data_erases_rows_and_pdfs(client, tmp_path):
         assert session.query(User).count() == 0
         assert session.query(Request).count() == 0 and session.query(Consent).count() == 0
     assert client.get(f"/chat/{rid}", params={"user_id": "d1"}).status_code == 404
+
+
+EN_MATH = "Make an addition worksheet for grade 2"
+
+
+def test_english_user_gets_english_replies_and_pdf(client):
+    first = say(client, "e1", "hello")
+    assert texts(first) == [gateway.consent_prompt("en")] and "Reply \"yes\"" in texts(first)[0]
+    assert texts(say(client, "e1", "yes")) == [t("welcome", "en")]
+    resp = say(client, "e1", EN_MATH)
+    assert texts(resp) == [t("working", "en")]
+    rid = resp.json()["request_id"]
+    body = client.get(f"/chat/{rid}", params={"user_id": "e1"}).json()
+    assert body["status"] == "delivered"
+    assert [m["text"] for m in body["messages"] if m["type"] == "text"] == [t("feedback_question", "en")]
+    assert next(m for m in body["messages"] if m["type"] == "document")["text"] == t("delivered_caption", "en")
+    from io import BytesIO
+
+    from pypdf import PdfReader
+
+    pdf = client.get(body["pdf_url"]).content
+    text = " ".join(page.extract_text() for page in PdfReader(BytesIO(pdf)).pages)
+    assert "Answer key" in text and "Name:" in text and "Fasit" not in text
+
+
+def test_language_follows_the_latest_clear_message(client):
+    accept(client, "m1")  # Norwegian: "hei" / "ja"
+    assert texts(say(client, "m1", "delete data")) == [t("deleted", "en")]
+    accept(client, "m2")
+    assert texts(say(client, "m2", "Slett data")) == [t("deleted", "nb")]
+
+
+def test_ambiguous_message_keeps_stored_language_else_uses_locale():
+    assert gateway._reply_lang("ok", "nb-NO", "en") == "en"
+    assert gateway._reply_lang("ok", "en-US", None) == "en"
+    assert gateway._reply_lang("ok", "nb-NO", None) == "nb"
+    assert gateway._reply_lang("hello", "nb-NO", "nb") == "en"  # a clear message beats the stored language

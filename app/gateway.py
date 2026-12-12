@@ -8,50 +8,41 @@ from dataclasses import dataclass
 from typing import Any
 
 from app.channels.base import Channel
+from app.core.i18n import detect_language, t
 from app.core.llm import estimate_cost_cents, track_usage
 from app.core.generate import ContentRejected, UnsupportedRequest, generate_content
 from app.core.parse import parse_request
 from app.core.render import render_pdf, template_for
 from app.core.schemas import ClarifyQuestion, InboundMessage, RequestSpec
 from app.db import repo
-from app.db.models import DELIVERED, PENDING, FAILED, PENDING_REVIEW, REJECTED, Base, Request, hash_channel_user, make_engine, make_session_factory
+from app.db.models import DELIVERED, PENDING, FAILED, PENDING_REVIEW, REJECTED, Base, Request, User, hash_channel_user, make_engine, make_session_factory
 from app.storage import Storage, get_storage
 
 log = logging.getLogger(__name__)
 
 CONSENT_VERSION = "v1"
-CONSENT_ACCEPT = {"ja", "ja takk", "jeg godtar", "godtar", "godta", "ok", "yes"}
-DELETE_COMMANDS = {"slett data", "slett dataene mine", "slett alt"}
-PRINTED_YES = {"ja", "ja takk", "yes"}
-PRINTED_NO = {"nei", "nei takk", "no"}
+CONSENT_ACCEPT = {
+    "ja", "ja takk", "jeg godtar", "godtar", "godta", "ok",
+    "yes", "yes please", "i agree", "i accept", "agree",
+}
+DELETE_COMMANDS = {
+    "slett data", "slett dataene mine", "slett alt",
+    "delete data", "delete my data", "delete everything",
+}
+PRINTED_YES = {"ja", "ja takk", "yes", "yes please"}
+PRINTED_NO = {"nei", "nei takk", "no", "no thanks"}
 
 
-def consent_prompt() -> str:
+def consent_prompt(lang: str = "nb") -> str:
     """Consent text v1. Controller name and email come from env; the defaults are visible placeholders."""
-    controller = os.environ.get("CONTROLLER_NAME", "[NAVN PÅ BEHANDLINGSANSVARLIG]")
-    email = os.environ.get("CONTROLLER_EMAIL", "[KONTAKT-E-POST]")
-    return (
-        "Hei! Jeg er en robot som lager utskriftsklare ark, quizer, spill og historier til barn på 1.–4. trinn. "
-        f"Behandlingsansvarlig er {controller} ({email}). "
-        "Jeg lagrer meldingene dine, hva du ber om og tilbakemeldingene dine. "
-        "Skriv aldri navn på barnet, for det trenger jeg ikke. "
-        "Dataene brukes bare til å lage arkene og forbedre tjenesten. "
-        "Du kan når som helst skrive «slett data», så sletter jeg alt jeg har om deg. "
-        "Svar «ja» hvis du godtar dette."
+    return t(
+        "consent",
+        lang,
+        controller=os.environ.get("CONTROLLER_NAME", "[NAVN PÅ BEHANDLINGSANSVARLIG]"),
+        email=os.environ.get("CONTROLLER_EMAIL", "[KONTAKT-E-POST]"),
     )
 
 
-WELCOME = "Takk! Hva vil du at jeg skal lage? For eksempel «Lag et matteark med pluss for 2. trinn»."
-WORKING = "Takk, jeg lager det nå. Det tar et lite øyeblikk."
-DELIVERED_CAPTION = "Her er arket ditt! Skriv ut på A4."
-FEEDBACK_QUESTION = "Skrev du ut arket? Svar «ja» eller «nei», eller send et tall fra 1 til 5 for hvor fornøyd du er."
-FEEDBACK_THANKS = "Takk for tilbakemeldingen!"
-DELETED = "Ferdig! Jeg har slettet alt jeg hadde om deg. Skriv til meg igjen hvis du vil lage flere ark."
-APOLOGY = "Beklager, noe gikk galt, og jeg klarte ikke å lage arket. Prøv gjerne igjen om litt."
-UNSUPPORTED = "Beklager, den typen matteoppgaver kan jeg ikke lage ennå. Prøv pluss, minus, gange eller dele."
-NOT_ALLOWED = "Tjenesten er foreløpig bare åpen for pilotbrukere. Takk for interessen!"
-USER_LIMIT = "Du har brukt dagens {n} ark. Prøv igjen i morgen!"
-SPEND_CAP = "Tjenesten hviler til i morgen. Prøv igjen da!"
 PENDING_TTL_SECONDS = 30 * 60
 
 
@@ -110,6 +101,29 @@ def _feedback_answer(word: str) -> dict | None:
     return None
 
 
+def _reply_lang(text: str, locale: str, stored: str | None = None) -> str:
+    """Language of the chat reply: what the message clearly is, else the user's stored language
+    (only once they have one), else the locale, else Norwegian."""
+    detected = detect_language(text)
+    if detected:
+        return detected
+    if stored in ("nb", "en"):
+        return stored
+    return "en" if locale.lower().startswith("en") else "nb"
+
+
+def _parse_locale(message: InboundMessage, lang: str) -> str:
+    """Locale handed to the parser: the message's own if it matches the reply language."""
+    if message.locale.lower().startswith(lang):
+        return message.locale
+    return "en-US" if lang == "en" else "nb-NO"
+
+
+def _user_lang(session, user_id: int) -> str:
+    user = session.get(User, user_id)
+    return user.language if user and user.language in ("nb", "en") else "nb"
+
+
 def _to(message: InboundMessage) -> str:
     return message.reply_ref or message.user_id
 
@@ -124,27 +138,30 @@ def handle_inbound(message: InboundMessage, channel: Channel, background: Any = 
     word = text.lower().strip(" .!")
 
     if not _allowed(message.channel, message.user_id):
-        channel.send_text(to, NOT_ALLOWED)
+        channel.send_text(to, t("not_allowed", _reply_lang(text, message.locale)))
         return None
 
     with deps.session_factory() as session:
         user = repo.get_or_create_user(session, message.channel, message.user_id)
+        lang = _reply_lang(text, message.locale, user.language if user.consents else None)
+        if detect_language(text) and user.language != lang:
+            user.language = lang
         if word in DELETE_COMMANDS:
             request_ids = repo.delete_user_data(session, user)
             session.commit()
             _pending.pop(key, None)
             for request_id in request_ids:
                 deps.storage.delete(request_id)
-            channel.send_text(to, DELETED)
+            channel.send_text(to, t("deleted", lang))
             return None
         if not user.consents:
             if word in CONSENT_ACCEPT:
                 repo.record_consent(session, user, CONSENT_VERSION)
                 session.commit()
-                channel.send_text(to, WELCOME)
+                channel.send_text(to, t("welcome", lang))
             else:
                 session.commit()
-                channel.send_text(to, consent_prompt())
+                channel.send_text(to, consent_prompt(lang))
             return None
 
         answer = _feedback_answer(word)
@@ -153,14 +170,14 @@ def handle_inbound(message: InboundMessage, channel: Channel, background: Any = 
             if unrated is not None:
                 repo.add_feedback(session, unrated.id, **answer)
                 session.commit()
-                channel.send_text(to, FEEDBACK_THANKS)
+                channel.send_text(to, t("feedback_thanks", lang))
                 return None
 
         pending = _pending.pop(key, None)
         if pending and time.monotonic() - pending[1] <= PENDING_TTL_SECONDS:
             text = f"{pending[0]}\n{text}"
 
-        result = parse_request(text, message.locale)
+        result = parse_request(text, _parse_locale(message, lang))
         if isinstance(result, ClarifyQuestion):
             _pending[key] = (text, time.monotonic())
             session.commit()
@@ -169,19 +186,19 @@ def handle_inbound(message: InboundMessage, channel: Channel, background: Any = 
 
         if repo.spend_today_cents(session) >= _int_env("DAILY_SPEND_CAP_CENTS", 500):
             session.commit()
-            channel.send_text(to, SPEND_CAP)
+            channel.send_text(to, t("spend_cap", lang))
             return None
         limit = _int_env("DAILY_LIMIT_PER_USER", 5)
         if repo.requests_today(session, user) >= limit:
             session.commit()
-            channel.send_text(to, USER_LIMIT.format(n=limit))
+            channel.send_text(to, t("user_limit", lang, n=limit))
             return None
 
         req = repo.create_request(session, user, result.model_dump_json(), reply_ref=to)
         session.commit()
         request_id = req.id
 
-    channel.send_text(to, WORKING)
+    channel.send_text(to, t("working", lang))
     if background is not None:
         background.add_task(process_request, request_id, channel, deps)
     else:
@@ -201,6 +218,7 @@ def process_request(request_id: str, channel: Channel, deps: Deps) -> None:
         req = session.get(Request, request_id)
         spec = RequestSpec.model_validate_json(req.spec_json)
         to = req.reply_ref
+        lang = _user_lang(session, req.user_id)
     try:
         with track_usage() as usage:
             try:
@@ -211,15 +229,15 @@ def process_request(request_id: str, channel: Channel, deps: Deps) -> None:
                 with deps.session_factory() as session:
                     repo.update_status(session, request_id, PENDING, cost_cents=cents)
                     session.commit()
-        deps.storage.save(request_id, render_pdf(content, template_for(content)))
+        deps.storage.save(request_id, render_pdf(content, template_for(content), spec.language))
     except UnsupportedRequest:
         _finish(deps, request_id, REJECTED)
-        channel.send_text(to, UNSUPPORTED)
+        channel.send_text(to, t("unsupported", lang))
         return
     except Exception as exc:  # noqa: BLE001 - any failure must end in an apology, not a silent drop
         log.exception("request %s failed: %s", request_id, type(exc).__name__)
         _finish(deps, request_id, FAILED)
-        channel.send_text(to, APOLOGY)
+        channel.send_text(to, t("apology", lang))
         return
 
     if os.environ.get("REVIEW_MODE", "off") == "on":
@@ -233,8 +251,9 @@ def process_request(request_id: str, channel: Channel, deps: Deps) -> None:
 def deliver_request(request_id: str, channel: Channel, deps: Deps) -> None:
     """Send the stored PDF to the user and mark the request delivered. Also used by admin approve."""
     with deps.session_factory() as session:
-        to = session.get(Request, request_id).reply_ref
+        req = session.get(Request, request_id)
+        to, lang = req.reply_ref, _user_lang(session, req.user_id)
     pdf = deps.storage.load(request_id)
-    channel.send_document(to, f"ark-{request_id[:8]}.pdf", pdf, DELIVERED_CAPTION)
+    channel.send_document(to, f"{'sheet' if lang == 'en' else 'ark'}-{request_id[:8]}.pdf", pdf, t("delivered_caption", lang))
     _finish(deps, request_id, DELIVERED)
-    channel.send_text(to, FEEDBACK_QUESTION)
+    channel.send_text(to, t("feedback_question", lang))

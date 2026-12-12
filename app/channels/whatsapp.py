@@ -15,15 +15,15 @@ import httpx
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request as HttpRequest
 from fastapi.responses import PlainTextResponse
 
+from app.core.i18n import t_both
 from app.core.schemas import InboundMessage
 from app.db import repo
-from app.gateway import APOLOGY, Deps, get_deps, handle_inbound
+from app.gateway import Deps, get_deps, handle_inbound
 
 log = logging.getLogger(__name__)
 
 GRAPH_URL = "https://graph.facebook.com"
 SERVICE_WINDOW_SECONDS = 24 * 60 * 60
-TEXT_ONLY = "Jeg forstår bare tekstmeldinger foreløpig. Skriv hva du vil at jeg skal lage."
 
 
 class WhatsAppChannel:
@@ -124,7 +124,7 @@ def _handle(msg: InboundMessage, channel: WhatsAppChannel, deps: Deps) -> None:
     except Exception:  # noqa: BLE001 - the parent must get an answer, and Meta must still get a 200
         log.exception("whatsapp: handling failed")
         try:
-            channel.send_text(msg.reply_ref or msg.user_id, APOLOGY)
+            channel.send_text(msg.reply_ref or msg.user_id, t_both("apology"))
         except Exception:  # noqa: BLE001
             log.exception("whatsapp: apology failed")
 
@@ -158,7 +158,7 @@ def create_router(channel: WhatsAppChannel) -> APIRouter:
                 continue
             channel.note_inbound(m["from"], m["timestamp"] or channel.clock())
             if m["type"] != "text":
-                background.add_task(channel.send_text, m["from"], TEXT_ONLY)
+                background.add_task(channel.send_text, m["from"], t_both("text_only"))
                 continue
             inbound = InboundMessage(user_id=m["from"], channel="whatsapp", text=m["text"], reply_ref=m["from"])
             background.add_task(_handle, inbound, channel, deps)

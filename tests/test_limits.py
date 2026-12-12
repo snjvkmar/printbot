@@ -3,6 +3,7 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 from app import gateway
+from app.core.i18n import t
 from app.channels.webchat import WebChatChannel, create_router
 from app.core import llm
 from app.db.models import Base, Request, hash_channel_user, make_engine, make_session_factory
@@ -42,7 +43,7 @@ def texts(body):
 def test_allowlist_blocks_unknown_users(env, monkeypatch):
     client, deps = env
     monkeypatch.setenv("PILOT_ALLOWLIST", "x," + hash_channel_user("webchat", "ok-user"))
-    assert texts(say(client, "stranger", "hei")) == [gateway.NOT_ALLOWED]
+    assert texts(say(client, "stranger", "hei")) == [t("not_allowed")]
     assert gateway.consent_prompt() in texts(say(client, "ok-user", "hei"))
     with deps.session_factory() as s:
         assert s.query(Base.metadata.tables["users"]).count() == 1  # only the allowed user got a row
@@ -54,7 +55,7 @@ def test_per_user_daily_limit(env, monkeypatch):
     accept(client, "u1")
     assert say(client, "u1", MATH)["request_id"]
     blocked = say(client, "u1", MATH)
-    assert blocked["request_id"] is None and gateway.USER_LIMIT.format(n=1) in texts(blocked)
+    assert blocked["request_id"] is None and t("user_limit", n=1) in texts(blocked)
 
 
 def test_global_spend_cap(env, monkeypatch):
@@ -67,7 +68,7 @@ def test_global_spend_cap(env, monkeypatch):
         s.get(Request, rid).cost_cents = 5
         s.commit()
     blocked = say(client, "b", MATH)
-    assert blocked["request_id"] is None and gateway.SPEND_CAP in texts(blocked)
+    assert blocked["request_id"] is None and t("spend_cap") in texts(blocked)
 
 
 def test_cost_is_recorded_on_the_request(env, monkeypatch):

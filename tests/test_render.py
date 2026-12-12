@@ -89,3 +89,13 @@ def test_render_wordsearch_pdf():
     reader = _render(puzzle, "wordsearch", "wordsearch")
     assert len(reader.pages) == 2  # puzzle, then Fasit
     assert "Fasit" in reader.pages[-1].extract_text()
+
+
+def test_english_labels_in_pdf():
+    from app.core.schemas import QuizQuestion
+
+    quiz = Quiz(title="Planets", instructions="", questions=[QuizQuestion(question="Which is red?", options=["Mars", "Venus"], correct_index=0)])
+    pdf = render_pdf(quiz, "quiz", "en")
+    text = " ".join(p.extract_text() for p in PdfReader(io.BytesIO(pdf)).pages)
+    assert "Answer key" in text and "Circle the correct answer." in text and "Date:" in text
+    assert "Fasit" in " ".join(p.extract_text() for p in PdfReader(io.BytesIO(render_pdf(quiz, "quiz"))).pages)

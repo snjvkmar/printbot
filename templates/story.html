@@ -8,13 +8,13 @@
 {% endblock %}
 {% block body %}
 <h1>{{ content.title }}</h1>
-<div class="namebar"><div>Navn: <span></span></div><div>Dato: <span style="width:40mm"></span></div></div>
+<div class="namebar"><div>{{ L.name }}: <span></span></div><div>{{ L.date }}: <span style="width:40mm"></span></div></div>
 <div class="story">
 {% for paragraph in content.paragraphs %}<p>{{ paragraph }}</p>{% endfor %}
 </div>
 {% if content.questions %}
 <div class="questions">
-  <h2>Spørsmål</h2>
+  <h2>{{ L.questions }}</h2>
   <ol class="qs">
   {% for question in content.questions %}
     <li>{{ question }}<span class="answer-line"></span><span class="answer-line"></span></li>
