@@ -1,14 +1,18 @@
 """Web chat adapter: a tiny HTTP API plus an in-memory outbox. No business logic here."""
 from __future__ import annotations
 
+import logging
 from collections import defaultdict
 
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Response
 
+from app.core.i18n import t_both
 from app.core.schemas import InboundMessage
 from app.db.models import DELIVERED, Request
 from app.db.repo import get_or_create_user
 from app.gateway import Deps, get_deps, handle_inbound
+
+log = logging.getLogger(__name__)
 
 
 class WebChatChannel:
@@ -46,7 +50,12 @@ def create_router(channel: WebChatChannel) -> APIRouter:
     def post_chat(message: InboundMessage, background: BackgroundTasks, deps: Deps = Depends(get_deps)):
         if message.channel != "webchat":
             raise HTTPException(400, "channel must be webchat")
-        request_id = handle_inbound(message, channel, background, deps)
+        try:
+            request_id = handle_inbound(message, channel, background, deps)
+        except Exception:  # noqa: BLE001 - for example the model API is down or out of credit
+            log.exception("webchat: handling failed")
+            channel.send_text(message.user_id, t_both("apology"))
+            request_id = None
         return {"request_id": request_id, "messages": channel.drain(message.user_id)}
 
     @router.get("/chat/{request_id}")

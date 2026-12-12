@@ -166,3 +166,14 @@ def test_ambiguous_message_keeps_stored_language_else_uses_locale():
     assert gateway._reply_lang("ok", "en-US", None) == "en"
     assert gateway._reply_lang("ok", "nb-NO", None) == "nb"
     assert gateway._reply_lang("hello", "nb-NO", "nb") == "en"  # a clear message beats the stored language
+
+
+def test_model_failure_while_parsing_gives_apology_not_500(client, monkeypatch):
+    def down(text, locale):
+        raise RuntimeError("credit balance too low")
+
+    monkeypatch.setattr(gateway, "parse_request", down)
+    accept(client, "x1")
+    resp = say(client, "x1", MATH)
+    assert resp.status_code == 200 and resp.json()["request_id"] is None
+    assert any(t("apology", "en") in m for m in texts(resp))
