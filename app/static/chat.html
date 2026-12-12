@@ -2,62 +2,210 @@
 <html lang="nb">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Printables</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Hei Hanna</title>
+<meta name="theme-color" content="#0E7C86">
 <style>
-  body { font-family: system-ui, sans-serif; max-width: 600px; margin: 0 auto; padding: 16px; }
-  #log { min-height: 300px; border: 1px solid #ccc; border-radius: 8px; padding: 12px; margin-bottom: 12px; }
-  .bot { background: #eef; padding: 8px; border-radius: 8px; margin: 6px 0; }
-  .me { background: #efe; padding: 8px; border-radius: 8px; margin: 6px 0; text-align: right; }
-  form { display: flex; gap: 8px; } input { flex: 1; padding: 10px; font-size: 16px; } button { padding: 10px 16px; }
+  @font-face { font-family: "Andika"; font-weight: 400; src: url("/fonts/Andika-Regular.ttf"); font-display: swap; }
+  @font-face { font-family: "Andika"; font-weight: 700; src: url("/fonts/Andika-Bold.ttf"); font-display: swap; }
+  :root {
+    --bg: #FFF8EC; --card: #FFFFFF; --ink: #243B4A; --muted: #5B6F7D;
+    --teal: #0E7C86; --teal-dark: #0A5F68; --sun: #FFC93C; --coral: #FF6B6B; --line: #E6DCC8;
+    --radius: 22px;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    font-family: "Andika", "Trebuchet MS", system-ui, sans-serif; font-size: 18px; line-height: 1.5;
+    color: var(--ink); background: var(--bg);
+    background-image: radial-gradient(circle at 12% 8%, #FFE9A8 0 70px, transparent 71px),
+                      radial-gradient(circle at 92% 22%, #BFE8EA 0 90px, transparent 91px);
+    background-attachment: fixed;
+  }
+  .app { display: flex; flex-direction: column; height: 100dvh; max-width: 760px; margin: 0 auto; }
+
+  header { display: flex; align-items: center; gap: 14px; padding: 14px 18px; padding-top: max(14px, env(safe-area-inset-top)); }
+  header .avatar { width: 64px; height: 64px; flex: none; border-radius: 50%; box-shadow: 0 3px 0 rgba(36,59,74,.15); }
+  header h1 { margin: 0; font-size: 30px; line-height: 1.05; letter-spacing: .5px; }
+  header h1 span { color: var(--coral); }
+  header p { margin: 2px 0 0; color: var(--muted); font-size: 16px; }
+
+  #log { flex: 1; overflow-y: auto; padding: 8px 18px 16px; display: flex; flex-direction: column; gap: 14px; scroll-behavior: smooth; }
+  .row { display: flex; gap: 10px; align-items: flex-end; max-width: 100%; }
+  .row.me { justify-content: flex-end; }
+  .row .avatar { width: 40px; height: 40px; flex: none; border-radius: 50%; }
+  .bubble { padding: 12px 16px; border-radius: var(--radius); max-width: min(85%, 560px); overflow-wrap: anywhere; white-space: pre-wrap; box-shadow: 0 2px 0 rgba(36,59,74,.08); }
+  .hanna .bubble { background: var(--card); border: 2px solid var(--line); border-bottom-left-radius: 6px; }
+  .me .bubble { background: var(--teal); color: #fff; border-bottom-right-radius: 6px; }
+
+  .sheet { background: var(--card); border: 2px solid var(--sun); border-radius: var(--radius); padding: 16px; max-width: min(92%, 420px); box-shadow: 0 3px 0 rgba(36,59,74,.1); }
+  .sheet .cap { margin: 0 0 12px; font-weight: 700; }
+  .sheet a { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 56px; padding: 10px 18px; border-radius: 999px;
+             background: var(--coral); color: #fff; font-weight: 700; font-size: 19px; text-decoration: none; box-shadow: 0 4px 0 #D94F4F; }
+  .sheet a:active { transform: translateY(3px); box-shadow: 0 1px 0 #D94F4F; }
+
+  .typing .bubble { display: flex; gap: 6px; padding: 16px 18px; }
+  .typing i { width: 10px; height: 10px; border-radius: 50%; background: var(--teal); opacity: .4; animation: hop 1s infinite; }
+  .typing i:nth-child(2) { animation-delay: .15s; } .typing i:nth-child(3) { animation-delay: .3s; }
+  @keyframes hop { 0%, 60%, 100% { transform: none; opacity: .4; } 30% { transform: translateY(-6px); opacity: 1; } }
+
+  .dock { padding: 10px 18px; padding-bottom: max(14px, env(safe-area-inset-bottom)); background: linear-gradient(transparent, var(--bg) 22%); }
+  .chips { display: flex; gap: 8px; overflow-x: auto; padding: 4px 0 10px; scrollbar-width: none; }
+  .chips::-webkit-scrollbar { display: none; }
+  .chip { flex: none; min-height: 44px; padding: 8px 16px; border-radius: 999px; border: 2px solid var(--teal); background: #fff; color: var(--teal-dark);
+          font: inherit; font-size: 16px; font-weight: 700; cursor: pointer; }
+  .chip:hover { background: #E7F6F7; }
+  form { display: flex; gap: 10px; }
+  input[type=text] { flex: 1; min-width: 0; min-height: 56px; padding: 10px 18px; border: 3px solid var(--line); border-radius: 999px; font: inherit; color: var(--ink); background: #fff; }
+  input[type=text]::placeholder { color: #7B8B96; }
+  .send { flex: none; min-width: 56px; min-height: 56px; padding: 0 22px; border: 0; border-radius: 999px; background: var(--teal); color: #fff; font: inherit; font-weight: 700; cursor: pointer; box-shadow: 0 4px 0 var(--teal-dark); }
+  .send:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--teal-dark); }
+  :focus-visible { outline: 4px solid var(--sun); outline-offset: 2px; }
+  @media (prefers-reduced-motion: reduce) { * { animation: none !important; scroll-behavior: auto !important; } }
+  @media (max-width: 480px) { body { font-size: 17px; } header h1 { font-size: 26px; } header .avatar { width: 54px; height: 54px; } }
 </style>
 </head>
 <body>
-<h1 id="h"></h1>
-<div id="log"></div>
-<form id="f"><input id="t" autocomplete="off"><button id="b"></button></form>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="hanna" viewBox="0 0 100 100">
+    <circle cx="50" cy="50" r="50" fill="#FFC93C"/>
+    <circle cx="50" cy="20" r="14" fill="#6B3E2E"/>
+    <path d="M22 52c0-22 12-32 28-32s28 10 28 32c0 20-12 32-28 32S22 72 22 52z" fill="#F2BE95"/>
+    <path d="M20 54c-2-24 12-36 30-36s32 12 30 36c-4-12-10-20-18-22-8 6-24 8-34 2-4 6-6 12-8 20z" fill="#6B3E2E"/>
+    <circle cx="38" cy="56" r="9" fill="none" stroke="#243B4A" stroke-width="3"/>
+    <circle cx="62" cy="56" r="9" fill="none" stroke="#243B4A" stroke-width="3"/>
+    <path d="M47 56h6" stroke="#243B4A" stroke-width="3" stroke-linecap="round"/>
+    <circle cx="38" cy="57" r="3" fill="#243B4A"/><circle cx="62" cy="57" r="3" fill="#243B4A"/>
+    <path d="M38 72c6 7 18 7 24 0" fill="none" stroke="#B0463C" stroke-width="3.5" stroke-linecap="round"/>
+    <circle cx="29" cy="68" r="4" fill="#FF9F9F" opacity=".6"/><circle cx="71" cy="68" r="4" fill="#FF9F9F" opacity=".6"/>
+  </symbol>
+</svg>
+
+<div class="app">
+  <header>
+    <svg class="avatar" role="img" aria-label="Hanna"><use href="#hanna"/></svg>
+    <div>
+      <h1>Hei <span>Hanna</span></h1>
+      <p id="sub"></p>
+    </div>
+  </header>
+
+  <main id="log" aria-live="polite" aria-label="Chat"></main>
+
+  <div class="dock">
+    <div class="chips" id="chips"></div>
+    <form id="f">
+      <input id="t" type="text" autocomplete="off" enterkeyhint="send">
+      <button class="send" id="b" type="submit"></button>
+    </form>
+  </div>
+</div>
+
 <script>
-// Page text follows the browser language; the bot replies in the language each message is written in.
+// Page text follows the browser language; Hanna replies in the language each message is written in.
 const nb = /^(nb|nn|no)\b/i.test(navigator.language || "");
-const UI = nb ? { title: "Lag et ark", hint: "Skriv her…", send: "Send", pdf: "Åpne PDF" }
-              : { title: "Make a sheet", hint: "Type here…", send: "Send", pdf: "Open PDF" };
+const UI = nb ? {
+  sub: "Din virtuelle lærer", hint: "Skriv til Hanna…", send: "Send", pdf: "Last ned arket", greet: "Hei! Jeg heter Hanna. Hva skal vi lage i dag?",
+  oops: "Oi, noe gikk galt. Prøv igjen!", label: "Forslag",
+  chips: [["➕ Matte", "Lag et matteark med pluss for 2. trinn"], ["❓ Quiz", "Lag en quiz om dyr for 2. trinn"],
+          ["📖 Historie", "Lag en historie om en rev for 3. trinn"], ["🔎 Ordjakt", "Lag et ordsøk om dyr for 1. trinn"]],
+} : {
+  sub: "Your virtual teacher", hint: "Write to Hanna…", send: "Send", pdf: "Download the sheet", greet: "Hi! My name is Hanna. What shall we make today?",
+  oops: "Oops, something went wrong. Please try again!", label: "Ideas",
+  chips: [["➕ Math", "Make an addition worksheet for grade 2"], ["❓ Quiz", "Make a quiz about animals for grade 2"],
+          ["📖 Story", "Make a story about a fox for grade 3"], ["🔎 Word search", "Make a word search about animals for grade 1"]],
+};
 document.documentElement.lang = nb ? "nb" : "en";
-document.getElementById("h").textContent = UI.title;
-document.getElementById("t").placeholder = UI.hint;
-document.getElementById("b").textContent = UI.send;
-let uid = localStorage.getItem("uid");
-if (!uid) { uid = "web-" + crypto.randomUUID(); localStorage.setItem("uid", uid); }
-const log = document.getElementById("log");
-function add(cls, text, href) {
-  const d = document.createElement("div"); d.className = cls;
-  if (href) { const a = document.createElement("a"); a.href = href; a.target = "_blank"; a.textContent = text; d.appendChild(a); }
-  else d.textContent = text;
-  log.appendChild(d);
+const $ = id => document.getElementById(id);
+$("sub").textContent = UI.sub;
+$("t").placeholder = UI.hint; $("t").setAttribute("aria-label", UI.hint);
+$("b").textContent = UI.send;
+$("chips").setAttribute("aria-label", UI.label);
+
+let uid = null;
+try { uid = localStorage.getItem("uid"); } catch (e) {}
+if (!uid) { uid = "web-" + crypto.randomUUID(); try { localStorage.setItem("uid", uid); } catch (e) {} }
+
+const log = $("log");
+function scroll() { log.scrollTop = log.scrollHeight; }
+function avatar() {
+  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  svg.setAttribute("class", "avatar"); svg.setAttribute("aria-hidden", "true");
+  const use = document.createElementNS("http://www.w3.org/2000/svg", "use"); use.setAttribute("href", "#hanna");
+  svg.appendChild(use); return svg;
 }
+function row(cls, node, withAvatar) {
+  const d = document.createElement("div"); d.className = "row " + cls;
+  if (withAvatar) d.appendChild(avatar());
+  d.appendChild(node); log.appendChild(d); scroll(); return d;
+}
+function bubble(text) { const b = document.createElement("div"); b.className = "bubble"; b.textContent = text; return b; }
+const say = text => row("hanna", bubble(text), true);
+const mine = text => row("me", bubble(text), false);
+function sheetCard(caption, url) {
+  const c = document.createElement("div"); c.className = "sheet";
+  if (caption) { const p = document.createElement("p"); p.className = "cap"; p.textContent = caption; c.appendChild(p); }
+  const a = document.createElement("a"); a.href = url; a.target = "_blank"; a.rel = "noopener"; a.textContent = "📄 " + UI.pdf;
+  c.appendChild(a); return row("hanna", c, true);
+}
+let typingRow = null;
+function typing(on) {
+  if (on && !typingRow) {
+    const b = document.createElement("div"); b.className = "bubble"; b.innerHTML = "<i></i><i></i><i></i>";
+    typingRow = row("hanna typing", b, true); typingRow.setAttribute("aria-label", "…");
+  } else if (!on && typingRow) { typingRow.remove(); typingRow = null; }
+}
+
+let docCaption = null;           // a "document" message arrived but its PDF link is not ready yet
 function show(messages, pdfUrl) {
-  for (const m of messages) if (m.type === "text") add("bot", m.text);
-  if (pdfUrl) add("bot", UI.pdf, pdfUrl);
+  for (const m of messages) {
+    if (m.type === "text") say(m.text);
+    else if (m.type === "document") { docCaption = m.text || ""; }
+    if (docCaption !== null && pdfUrl) { typing(false); sheetCard(docCaption, pdfUrl); docCaption = null; }
+  }
+  if (docCaption !== null && pdfUrl) { typing(false); sheetCard(docCaption, pdfUrl); docCaption = null; }
+  if (typingRow) { log.appendChild(typingRow); scroll(); }   // keep the dots last
 }
+const sleep = ms => new Promise(r => setTimeout(r, ms));
 async function poll(id) {
-  for (let i = 0; i < 120; i++) {
-    await new Promise(r => setTimeout(r, 2000));
-    const r = await fetch(`/chat/${id}?user_id=${encodeURIComponent(uid)}`);
-    if (!r.ok) return;
+  typing(true);
+  let grace = 3;
+  for (let i = 0; i < 150; i++) {
+    await sleep(grace < 3 ? 1500 : 2000);
+    let b;
+    try {
+      const r = await fetch(`/chat/${id}?user_id=${encodeURIComponent(uid)}`);
+      if (!r.ok) break;
+      b = await r.json();
+    } catch (e) { continue; }
+    show(b.messages, b.pdf_url || null);
+    if (b.status === "failed" || b.status === "rejected") { typing(false); return; }
+    if (b.status === "delivered") { typing(false); if (--grace <= 0) return; }
+  }
+  typing(false);
+}
+async function send(text) {
+  mine(text);
+  try {
+    const r = await fetch("/chat", { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ user_id: uid, channel: "webchat", text, locale: navigator.language || "nb-NO" }) });
+    if (!r.ok) throw new Error(r.status);
     const b = await r.json();
     show(b.messages, null);
-    if (b.status === "delivered") { show([], b.pdf_url); return; }
-    if (b.status === "failed" || b.status === "rejected") return;
-  }
+    if (b.request_id) poll(b.request_id);
+  } catch (e) { say(UI.oops); }
 }
-document.getElementById("f").addEventListener("submit", async e => {
+
+for (const [label, text] of UI.chips) {
+  const c = document.createElement("button"); c.type = "button"; c.className = "chip"; c.textContent = label;
+  c.addEventListener("click", () => send(text)); $("chips").appendChild(c);
+}
+$("f").addEventListener("submit", e => {
   e.preventDefault();
-  const t = document.getElementById("t"); const text = t.value.trim(); if (!text) return;
-  t.value = ""; add("me", text);
-  const r = await fetch("/chat", { method: "POST", headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ user_id: uid, channel: "webchat", text, locale: navigator.language || "nb-NO" }) });
-  const b = await r.json(); show(b.messages, null);
-  if (b.request_id) poll(b.request_id);
+  const t = $("t"); const text = t.value.trim(); if (!text) return;
+  t.value = ""; send(text);
 });
+say(UI.greet);
 </script>
 </body>
 </html>

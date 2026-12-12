@@ -2,6 +2,7 @@ from pathlib import Path
 
 from fastapi import FastAPI
 from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
 
 from app.admin import create_admin_router
 from app.channels.webchat import WebChatChannel, create_router
@@ -9,6 +10,7 @@ from app.channels.whatsapp import WhatsAppChannel, create_router as create_whats
 from app.gateway import register_channel
 
 STATIC = Path(__file__).parent / "static"
+FONTS = Path(__file__).resolve().parents[1] / "assets" / "fonts"
 
 
 def create_app() -> FastAPI:
@@ -30,6 +32,7 @@ def create_app() -> FastAPI:
     def index():
         return FileResponse(STATIC / "chat.html")
 
+    app.mount("/fonts", StaticFiles(directory=FONTS), name="fonts")
     return app
 
 
