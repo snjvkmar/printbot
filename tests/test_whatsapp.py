@@ -129,3 +129,13 @@ def test_closed_service_window_sends_nothing(env):
     channel.note_inbound(WA_ID, NOW - 3600)
     channel.send_text(WA_ID, "hei")
     assert len(sent) == 1
+
+
+def test_from_env_names_missing_variables(monkeypatch, caplog):
+    for name in ("WHATSAPP_TOKEN", "WHATSAPP_PHONE_NUMBER_ID", "WHATSAPP_APP_SECRET", "WHATSAPP_VERIFY_TOKEN"):
+        monkeypatch.delenv(name, raising=False)
+    assert WhatsAppChannel.from_env() is None and not caplog.records  # nothing set: stays quiet
+    monkeypatch.setenv("WHATSAPP_VERIFY_TOKEN", "v")
+    monkeypatch.setenv("WHATSAPP_APP_SECRET", "s")
+    assert WhatsAppChannel.from_env() is None
+    assert "WHATSAPP_TOKEN" in caplog.text and "WHATSAPP_PHONE_NUMBER_ID" in caplog.text and "WHATSAPP_APP_SECRET" not in caplog.text

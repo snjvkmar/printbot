@@ -52,6 +52,9 @@ class WhatsAppChannel:
         names = ("WHATSAPP_TOKEN", "WHATSAPP_PHONE_NUMBER_ID", "WHATSAPP_APP_SECRET", "WHATSAPP_VERIFY_TOKEN")
         values = [os.environ.get(n) for n in names]
         if not all(values):
+            missing = [n for n, v in zip(names, values) if not v]
+            if len(missing) < len(names):
+                log.warning("WhatsApp channel disabled: these variables are missing or empty: %s", ", ".join(missing))
             return None
         return cls(*values, api_version=os.environ.get("WHATSAPP_API_VERSION", "v21.0"))
 
