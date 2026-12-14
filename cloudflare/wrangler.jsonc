@@ -1,0 +1,21 @@
+{
+  "name": "hei-hanna",
+  "main": "src/index.ts",
+  // Set this to today's date before deploying.
+  "compatibility_date": "2026-12-14",
+  "containers": [
+    {
+      "class_name": "HannaContainer",
+      "image": "../Dockerfile",
+      "image_build_context": "..",
+      "max_instances": 1
+    }
+  ],
+  "durable_objects": {
+    "bindings": [{ "class_name": "HannaContainer", "name": "HANNA" }]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["HannaContainer"] }],
+  // After the tunnel's public hostname is removed, uncomment to serve this domain from the Worker.
+  // "routes": [{ "pattern": "hanna.eriniklabs.no", "custom_domain": true }],
+  "observability": { "enabled": true }
+}

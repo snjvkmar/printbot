@@ -45,7 +45,7 @@ class S3Storage:
         import boto3
 
         self.bucket = bucket
-        self.client = boto3.client("s3", endpoint_url=endpoint_url)
+        self.client = boto3.client("s3", endpoint_url=endpoint_url, region_name=os.environ.get("S3_REGION") or None)
 
     def save(self, request_id: str, data: bytes) -> None:
         self.client.put_object(Bucket=self.bucket, Key=f"{_check(request_id)}.pdf", Body=data, ContentType="application/pdf")
