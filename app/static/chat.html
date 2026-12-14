@@ -4,100 +4,182 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Hei Hanna</title>
-<meta name="theme-color" content="#0E7C86">
+<meta name="theme-color" content="#F6F4EF">
 <style>
   @font-face { font-family: "Andika"; font-weight: 400; src: url("/fonts/Andika-Regular.ttf"); font-display: swap; }
   @font-face { font-family: "Andika"; font-weight: 700; src: url("/fonts/Andika-Bold.ttf"); font-display: swap; }
   :root {
-    --bg: #FFF8EC; --card: #FFFFFF; --ink: #243B4A; --muted: #5B6F7D;
-    --teal: #0E7C86; --teal-dark: #0A5F68; --sun: #FFC93C; --coral: #FF6B6B; --line: #E6DCC8;
-    --radius: 22px;
+    --bg: #F6F4EF;        /* birch */
+    --panel: #EFECE5;     /* sidebar, slightly deeper */
+    --card: #FFFFFF;
+    --ink: #1D2B36;       /* night fjord */
+    --muted: #6B7780;
+    --line: #E3DFD6;
+    --fjord: #2E5A70;     /* main accent */
+    --fjord-soft: #E3EDF1;
+    --rust: #C4573A;      /* single warm accent, used sparingly */
+    --ui: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+    --read: "Andika", "Trebuchet MS", system-ui, sans-serif;
   }
   * { box-sizing: border-box; }
   html, body { height: 100%; margin: 0; }
-  body {
-    font-family: "Andika", "Trebuchet MS", system-ui, sans-serif; font-size: 18px; line-height: 1.5;
-    color: var(--ink); background: var(--bg);
-    background-image: radial-gradient(circle at 12% 8%, #FFE9A8 0 70px, transparent 71px),
-                      radial-gradient(circle at 92% 22%, #BFE8EA 0 90px, transparent 91px);
-    background-attachment: fixed;
-  }
-  .app { display: flex; flex-direction: column; height: 100dvh; max-width: 760px; margin: 0 auto; }
+  body { font-family: var(--ui); font-size: 16px; line-height: 1.5; color: var(--ink); background: var(--bg); -webkit-font-smoothing: antialiased; }
+  button { font: inherit; color: inherit; }
 
-  header { display: flex; align-items: center; gap: 14px; padding: 14px 18px; padding-top: max(14px, env(safe-area-inset-top)); }
-  header .avatar { width: 64px; height: 64px; flex: none; border-radius: 50%; box-shadow: 0 3px 0 rgba(36,59,74,.15); }
-  header h1 { margin: 0; font-size: 30px; line-height: 1.05; letter-spacing: .5px; }
-  header h1 span { color: var(--coral); }
-  header p { margin: 2px 0 0; color: var(--muted); font-size: 16px; }
+  .shell { display: grid; grid-template-columns: 288px 1fr; height: 100dvh; }
 
-  #log { flex: 1; overflow-y: auto; padding: 8px 18px 16px; display: flex; flex-direction: column; gap: 14px; scroll-behavior: smooth; }
-  .row { display: flex; gap: 10px; align-items: flex-end; max-width: 100%; }
+  /* ---------- left panel (display only) ---------- */
+  aside { background: var(--panel); border-right: 1px solid var(--line); display: flex; flex-direction: column; padding: 22px 16px 16px; min-height: 0; }
+  .brand { display: flex; align-items: center; gap: 12px; padding: 0 6px 20px; }
+  .brand .avatar { width: 40px; height: 40px; border-radius: 50%; flex: none; }
+  .brand b { font-size: 18px; letter-spacing: -.01em; font-weight: 650; }
+  .brand b span { color: var(--rust); }
+  .newchat { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; padding: 0 14px; border: 1px solid var(--line); border-radius: 12px;
+             background: var(--card); cursor: pointer; font-weight: 550; font-size: 15px; }
+  .newchat svg { width: 16px; height: 16px; stroke: var(--fjord); }
+  .newchat:hover { border-color: #CFC9BC; }
+  .hist { flex: 1; overflow-y: auto; margin: 22px -6px 0; padding: 0 6px; min-height: 0; }
+  .hist h3 { margin: 18px 8px 6px; font-size: 11.5px; font-weight: 600; letter-spacing: .09em; text-transform: uppercase; color: var(--muted); }
+  .hist h3:first-child { margin-top: 0; }
+  .item { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 44px; padding: 8px 10px; border: 0; border-radius: 10px; background: none; text-align: left; cursor: pointer; }
+  .item:hover { background: rgba(255,255,255,.6); }
+  .item.on { background: var(--card); box-shadow: 0 0 0 1px var(--line); }
+  .item .ico { flex: none; width: 30px; height: 30px; border-radius: 8px; background: var(--fjord-soft); display: grid; place-items: center; }
+  .item .ico svg { width: 16px; height: 16px; stroke: var(--fjord); fill: none; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+  .item .txt { min-width: 0; }
+  .item .t { display: block; font-size: 14.5px; font-weight: 550; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .item .s { display: block; font-size: 12.5px; color: var(--muted); }
+  .me-pill { display: flex; align-items: center; gap: 10px; margin-top: 12px; padding: 12px 8px 0; border-top: 1px solid var(--line); font-size: 13.5px; color: var(--muted); }
+  .me-pill i { width: 30px; height: 30px; border-radius: 50%; background: var(--fjord); color: #fff; font-style: normal; font-weight: 600; display: grid; place-items: center; font-size: 13px; }
+  .me-pill b { display: block; color: var(--ink); font-weight: 600; font-size: 14px; }
+
+  /* ---------- main ---------- */
+  .main { display: flex; flex-direction: column; min-width: 0; min-height: 0; background:
+            radial-gradient(900px 420px at 80% -10%, #E8EFF1 0, transparent 70%), var(--bg); }
+  header { display: flex; align-items: center; justify-content: space-between; padding: 16px 28px; padding-top: max(16px, env(safe-area-inset-top)); }
+  header .who { display: flex; align-items: center; gap: 12px; }
+  header .avatar { width: 44px; height: 44px; border-radius: 50%; }
+  header h1 { margin: 0; font-size: 16px; font-weight: 650; letter-spacing: -.01em; }
+  header p { margin: 0; font-size: 13px; color: var(--muted); display: flex; align-items: center; gap: 6px; }
+  header p::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: #4FA37A; }
+  .lang { font-size: 12.5px; color: var(--muted); border: 1px solid var(--line); border-radius: 999px; padding: 4px 12px; }
+
+  #log { flex: 1; overflow-y: auto; padding: 8px 28px 20px; scroll-behavior: smooth; min-height: 0; }
+  .col { max-width: 720px; margin: 0 auto; display: flex; flex-direction: column; gap: 18px; min-height: 100%; }
+
+  .hero { margin: auto; text-align: center; padding: 20px 0 8px; }
+  .hero .avatar { width: 116px; height: 116px; border-radius: 50%; box-shadow: 0 18px 40px -18px rgba(46,90,112,.55); }
+  .hero h2 { margin: 22px 0 6px; font-family: var(--read); font-size: 34px; line-height: 1.15; letter-spacing: -.02em; font-weight: 700; }
+  .hero h2 span { color: var(--rust); }
+  .hero p { margin: 0 auto; max-width: 440px; color: var(--muted); font-size: 17px; }
+  .ideas { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin: 30px auto 0; max-width: 560px; }
+  .idea { display: flex; align-items: center; gap: 14px; min-height: 64px; padding: 12px 16px; border: 1px solid var(--line); border-radius: 16px; background: var(--card);
+          text-align: left; cursor: pointer; transition: border-color .15s, transform .15s, box-shadow .15s; }
+  .idea:hover { border-color: var(--fjord); transform: translateY(-1px); box-shadow: 0 10px 24px -16px rgba(46,90,112,.6); }
+  .idea .ico { flex: none; width: 36px; height: 36px; border-radius: 10px; background: var(--fjord-soft); display: grid; place-items: center; }
+  .idea .ico svg { width: 19px; height: 19px; stroke: var(--fjord); fill: none; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+  .idea b { display: block; font-size: 15.5px; font-weight: 600; }
+  .idea span { display: block; font-size: 13px; color: var(--muted); }
+
+  .row { display: flex; gap: 12px; align-items: flex-start; }
   .row.me { justify-content: flex-end; }
-  .row .avatar { width: 40px; height: 40px; flex: none; border-radius: 50%; }
-  .bubble { padding: 12px 16px; border-radius: var(--radius); max-width: min(85%, 560px); overflow-wrap: anywhere; white-space: pre-wrap; box-shadow: 0 2px 0 rgba(36,59,74,.08); }
-  .hanna .bubble { background: var(--card); border: 2px solid var(--line); border-bottom-left-radius: 6px; }
-  .me .bubble { background: var(--teal); color: #fff; border-bottom-right-radius: 6px; }
+  .row .avatar { width: 34px; height: 34px; flex: none; border-radius: 50%; margin-top: 2px; }
+  .bubble { font-family: var(--read); font-size: 17px; line-height: 1.55; overflow-wrap: anywhere; white-space: pre-wrap; }
+  .hanna .bubble { max-width: min(100%, 580px); padding: 2px 0; }
+  .me .bubble { max-width: min(82%, 520px); padding: 11px 18px; border-radius: 20px 20px 6px 20px; background: var(--fjord); color: #fff; }
 
-  .sheet { background: var(--card); border: 2px solid var(--sun); border-radius: var(--radius); padding: 16px; max-width: min(92%, 420px); box-shadow: 0 3px 0 rgba(36,59,74,.1); }
-  .sheet .cap { margin: 0 0 12px; font-weight: 700; }
-  .sheet a { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 56px; padding: 10px 18px; border-radius: 999px;
-             background: var(--coral); color: #fff; font-weight: 700; font-size: 19px; text-decoration: none; box-shadow: 0 4px 0 #D94F4F; }
-  .sheet a:active { transform: translateY(3px); box-shadow: 0 1px 0 #D94F4F; }
+  .sheet { display: flex; gap: 16px; align-items: center; background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 14px; max-width: min(100%, 460px);
+           box-shadow: 0 14px 30px -22px rgba(29,43,54,.5); }
+  .paper { flex: none; width: 54px; height: 72px; border-radius: 4px; background: #fff; border: 1px solid var(--line); box-shadow: 0 6px 12px -8px rgba(0,0,0,.35); padding: 9px 7px; display: flex; flex-direction: column; gap: 5px; }
+  .paper i { display: block; height: 3px; border-radius: 2px; background: #D9D5CB; }
+  .paper i:first-child { width: 60%; background: var(--fjord); }
+  .sheet .meta { min-width: 0; }
+  .sheet .cap { margin: 0 0 10px; font-family: var(--read); font-size: 15.5px; font-weight: 700; line-height: 1.35; }
+  .sheet a { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 18px; border-radius: 12px; background: var(--ink); color: #fff; font-weight: 600; font-size: 15px; text-decoration: none; }
+  .sheet a:hover { background: #2B3E4C; }
+  .sheet a svg { width: 16px; height: 16px; stroke: #fff; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 
-  .typing .bubble { display: flex; gap: 6px; padding: 16px 18px; }
-  .typing i { width: 10px; height: 10px; border-radius: 50%; background: var(--teal); opacity: .4; animation: hop 1s infinite; }
+  .typing .bubble { display: flex; gap: 6px; padding: 10px 0; }
+  .typing i { width: 8px; height: 8px; border-radius: 50%; background: var(--fjord); opacity: .35; animation: hop 1s infinite; }
   .typing i:nth-child(2) { animation-delay: .15s; } .typing i:nth-child(3) { animation-delay: .3s; }
-  @keyframes hop { 0%, 60%, 100% { transform: none; opacity: .4; } 30% { transform: translateY(-6px); opacity: 1; } }
+  @keyframes hop { 0%, 60%, 100% { transform: none; opacity: .35; } 30% { transform: translateY(-5px); opacity: 1; } }
 
-  .dock { padding: 10px 18px; padding-bottom: max(14px, env(safe-area-inset-bottom)); background: linear-gradient(transparent, var(--bg) 22%); }
-  .chips { display: flex; gap: 8px; overflow-x: auto; padding: 4px 0 10px; scrollbar-width: none; }
-  .chips::-webkit-scrollbar { display: none; }
-  .chip { flex: none; min-height: 44px; padding: 8px 16px; border-radius: 999px; border: 2px solid var(--teal); background: #fff; color: var(--teal-dark);
-          font: inherit; font-size: 16px; font-weight: 700; cursor: pointer; }
-  .chip:hover { background: #E7F6F7; }
-  form { display: flex; gap: 10px; }
-  input[type=text] { flex: 1; min-width: 0; min-height: 56px; padding: 10px 18px; border: 3px solid var(--line); border-radius: 999px; font: inherit; color: var(--ink); background: #fff; }
-  input[type=text]::placeholder { color: #7B8B96; }
-  .send { flex: none; min-width: 56px; min-height: 56px; padding: 0 22px; border: 0; border-radius: 999px; background: var(--teal); color: #fff; font: inherit; font-weight: 700; cursor: pointer; box-shadow: 0 4px 0 var(--teal-dark); }
-  .send:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--teal-dark); }
-  :focus-visible { outline: 4px solid var(--sun); outline-offset: 2px; }
-  @media (prefers-reduced-motion: reduce) { * { animation: none !important; scroll-behavior: auto !important; } }
-  @media (max-width: 480px) { body { font-size: 17px; } header h1 { font-size: 26px; } header .avatar { width: 54px; height: 54px; } }
+  .dock { padding: 6px 28px; padding-bottom: max(20px, env(safe-area-inset-bottom)); }
+  form { max-width: 720px; margin: 0 auto; display: flex; align-items: center; gap: 8px; padding: 8px 8px 8px 22px; background: var(--card); border: 1px solid var(--line); border-radius: 20px;
+         box-shadow: 0 16px 36px -26px rgba(29,43,54,.6); transition: border-color .15s; }
+  form:focus-within { border-color: var(--fjord); }
+  input[type=text] { flex: 1; min-width: 0; min-height: 48px; border: 0; outline: 0; background: none; font-family: var(--read); font-size: 17px; color: var(--ink); }
+  input[type=text]::placeholder { color: #8A949B; }
+  .send { flex: none; width: 48px; height: 48px; border: 0; border-radius: 14px; background: var(--fjord); display: grid; place-items: center; cursor: pointer; }
+  .send:hover { background: #254C60; }
+  .send svg { width: 20px; height: 20px; stroke: #fff; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .fine { max-width: 720px; margin: 10px auto 0; text-align: center; font-size: 12px; color: #8A949B; }
+  :focus-visible { outline: 3px solid var(--fjord); outline-offset: 2px; }
+  form input:focus-visible { outline: none; }
+
+  @media (max-width: 880px) { .shell { grid-template-columns: 1fr; } aside { display: none; } header, #log, .dock { padding-left: 18px; padding-right: 18px; } }
+  @media (max-width: 520px) { .ideas { grid-template-columns: 1fr; } .hero h2 { font-size: 28px; } .lang { display: none; } }
+  @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }
 </style>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
-  <symbol id="hanna" viewBox="0 0 100 100">
-    <circle cx="50" cy="50" r="50" fill="#FFC93C"/>
-    <circle cx="50" cy="20" r="14" fill="#6B3E2E"/>
-    <path d="M22 52c0-22 12-32 28-32s28 10 28 32c0 20-12 32-28 32S22 72 22 52z" fill="#F2BE95"/>
-    <path d="M20 54c-2-24 12-36 30-36s32 12 30 36c-4-12-10-20-18-22-8 6-24 8-34 2-4 6-6 12-8 20z" fill="#6B3E2E"/>
-    <circle cx="38" cy="56" r="9" fill="none" stroke="#243B4A" stroke-width="3"/>
-    <circle cx="62" cy="56" r="9" fill="none" stroke="#243B4A" stroke-width="3"/>
-    <path d="M47 56h6" stroke="#243B4A" stroke-width="3" stroke-linecap="round"/>
-    <circle cx="38" cy="57" r="3" fill="#243B4A"/><circle cx="62" cy="57" r="3" fill="#243B4A"/>
-    <path d="M38 72c6 7 18 7 24 0" fill="none" stroke="#B0463C" stroke-width="3.5" stroke-linecap="round"/>
-    <circle cx="29" cy="68" r="4" fill="#FF9F9F" opacity=".6"/><circle cx="71" cy="68" r="4" fill="#FF9F9F" opacity=".6"/>
+  <!-- Hanna: a young girl, long light-brown hair, fringe falling down to the eyes -->
+  <symbol id="hanna" viewBox="0 0 120 120">
+    <defs><clipPath id="hc"><circle cx="60" cy="60" r="60"/></clipPath></defs>
+    <circle cx="60" cy="60" r="60" fill="#DCE9EE"/>
+    <g clip-path="url(#hc)">
+      <path d="M6 128c2-22 20-30 54-30s52 8 54 30z" fill="#C4573A"/>
+      <rect x="51" y="82" width="18" height="22" rx="8" fill="#EDBE9C"/>
+      <path d="M24 56c0-26 15-42 36-42s36 16 36 42c0 24 4 40 8 52H16c4-12 8-28 8-52z" fill="#8A5A3C"/>
+      <ellipse cx="60" cy="62" rx="26" ry="29" fill="#F5CDAE"/>
+      <path d="M31 64C28 32 42 17 60 17s32 15 29 47l-3-8c-5 2-9 1-12-2-4 5-9 5-14 1-5 5-10 4-14 0-4 4-9 4-13 1z" fill="#8A5A3C"/>
+      <path d="M52 20c-6 8-9 20-9 33M68 20c4 8 6 18 6 31" fill="none" stroke="#7A4D31" stroke-width="1.6" stroke-linecap="round" opacity=".7"/>
+      <circle cx="49" cy="66" r="3" fill="#1D2B36"/><circle cx="71" cy="66" r="3" fill="#1D2B36"/>
+      <circle cx="50" cy="65" r=".9" fill="#fff"/><circle cx="72" cy="65" r=".9" fill="#fff"/>
+      <circle cx="42" cy="76" r="5" fill="#EE9A8A" opacity=".45"/><circle cx="78" cy="76" r="5" fill="#EE9A8A" opacity=".45"/>
+      <path d="M52 79c5 5 11 5 16 0" fill="none" stroke="#B5523F" stroke-width="2.6" stroke-linecap="round"/>
+      <circle cx="86" cy="42" r="4.5" fill="#2E5A70"/>
+    </g>
   </symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-math" viewBox="0 0 24 24"><path d="M6 12h12M12 6v12"/></symbol>
+  <symbol id="i-quiz" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.4-1 .9-1 1.7M12 17h.01"/></symbol>
+  <symbol id="i-story" viewBox="0 0 24 24"><path d="M4 5.5C7 4 9.5 4.3 12 6c2.5-1.7 5-2 8-.5V19c-3-1.5-5.5-1.2-8 .5-2.5-1.7-5-2-8-.5z M12 6v13.5"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></symbol>
+  <symbol id="i-send" viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></symbol>
 </svg>
 
-<div class="app">
-  <header>
-    <svg class="avatar" role="img" aria-label="Hanna"><use href="#hanna"/></svg>
-    <div>
-      <h1>Hei <span>Hanna</span></h1>
-      <p id="sub"></p>
+<div class="shell">
+  <aside aria-label="Previous chats">
+    <div class="brand">
+      <svg class="avatar" aria-hidden="true"><use href="#hanna"/></svg>
+      <b>Hei <span>Hanna</span></b>
     </div>
-  </header>
+    <button class="newchat" type="button"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round"><use href="#i-plus"/></svg><span id="newchat"></span></button>
+    <div class="hist" id="hist"></div>
+    <div class="me-pill"><i>F</i><div><b id="who"></b><span id="plan"></span></div></div>
+  </aside>
 
-  <main id="log" aria-live="polite" aria-label="Chat"></main>
+  <div class="main">
+    <header>
+      <div class="who">
+        <svg class="avatar" role="img" aria-label="Hanna"><use href="#hanna"/></svg>
+        <div><h1>Hanna</h1><p id="sub"></p></div>
+      </div>
+      <span class="lang" id="lang"></span>
+    </header>
 
-  <div class="dock">
-    <div class="chips" id="chips"></div>
-    <form id="f">
-      <input id="t" type="text" autocomplete="off" enterkeyhint="send">
-      <button class="send" id="b" type="submit"></button>
-    </form>
+    <main id="log" aria-live="polite" aria-label="Chat"><div class="col" id="col"></div></main>
+
+    <div class="dock">
+      <form id="f">
+        <input id="t" type="text" autocomplete="off" enterkeyhint="send">
+        <button class="send" id="b" type="submit"><svg viewBox="0 0 24 24"><use href="#i-send"/></svg></button>
+      </form>
+      <p class="fine" id="fine"></p>
+    </div>
   </div>
 </div>
 
@@ -105,48 +187,97 @@
 // Page text follows the browser language; Hanna replies in the language each message is written in.
 const nb = /^(nb|nn|no)\b/i.test(navigator.language || "");
 const UI = nb ? {
-  sub: "Din virtuelle lærer", hint: "Skriv til Hanna…", send: "Send", pdf: "Last ned arket", greet: "Hei! Jeg heter Hanna. Hva skal vi lage i dag?",
-  oops: "Oi, noe gikk galt. Prøv igjen!", label: "Forslag",
-  chips: [["➕ Matte", "Lag et matteark med pluss for 2. trinn"], ["❓ Quiz", "Lag en quiz om dyr for 2. trinn"],
-          ["📖 Historie", "Lag en historie om en rev for 3. trinn"], ["🔎 Ordjakt", "Lag et ordsøk om dyr for 1. trinn"]],
+  sub: "Din virtuelle lærer", hint: "Be Hanna lage et ark…", send: "Send", pdf: "Last ned arket", oops: "Oi, noe gikk galt. Prøv igjen!",
+  title: "Hei, jeg er <span>Hanna</span>", lead: "Fortell meg hva barnet ditt trenger, så lager jeg et ark du kan skrive ut.",
+  newchat: "Ny samtale", who: "Forelder", plan: "Pilot", lang: "Norsk · English", fine: "Hanna lager utskriftsklare A4-ark. Ingen barnenavn lagres.",
+  ideas: [["math", "Matte", "Pluss og minus, 2. trinn", "Lag et matteark med pluss for 2. trinn"],
+          ["quiz", "Quiz", "Spørsmål om dyr", "Lag en quiz om dyr for 2. trinn"],
+          ["story", "Historie", "Kort leseøvelse", "Lag en historie om en rev for 3. trinn"],
+          ["search", "Ordjakt", "Finn ordene", "Lag et ordsøk om dyr for 1. trinn"]],
+  hist: [["I dag", [["math", "Pluss opp til 100", "Matteark · 2. trinn", true], ["quiz", "Dyr i skogen", "Quiz · 2. trinn"]]],
+         ["Forrige uke", [["story", "Reven og snøen", "Historie · 3. trinn"], ["search", "Ordjakt: vinter", "Ordsøk · 1. trinn"], ["math", "Gangetabellen 2 og 5", "Matteark · 3. trinn"]]],
+         ["Eldre", [["quiz", "Årstider", "Quiz · 1. trinn"], ["story", "Den lille trollungen", "Historie · 2. trinn"]]]],
 } : {
-  sub: "Your virtual teacher", hint: "Write to Hanna…", send: "Send", pdf: "Download the sheet", greet: "Hi! My name is Hanna. What shall we make today?",
-  oops: "Oops, something went wrong. Please try again!", label: "Ideas",
-  chips: [["➕ Math", "Make an addition worksheet for grade 2"], ["❓ Quiz", "Make a quiz about animals for grade 2"],
-          ["📖 Story", "Make a story about a fox for grade 3"], ["🔎 Word search", "Make a word search about animals for grade 1"]],
+  sub: "Your virtual teacher", hint: "Ask Hanna to make a sheet…", send: "Send", pdf: "Download the sheet", oops: "Oops, something went wrong. Please try again!",
+  title: "Hi, I'm <span>Hanna</span>", lead: "Tell me what your child needs and I'll make a sheet you can print.",
+  newchat: "New chat", who: "Parent", plan: "Pilot", lang: "English · Norsk", fine: "Hanna makes print-ready A4 sheets. No children's names are stored.",
+  ideas: [["math", "Math", "Addition, grade 2", "Make an addition worksheet for grade 2"],
+          ["quiz", "Quiz", "Questions about animals", "Make a quiz about animals for grade 2"],
+          ["story", "Story", "Short reading practice", "Make a story about a fox for grade 3"],
+          ["search", "Word search", "Find the words", "Make a word search about animals for grade 1"]],
+  hist: [["Today", [["math", "Addition up to 100", "Worksheet · Grade 2", true], ["quiz", "Animals in the forest", "Quiz · Grade 2"]]],
+         ["Last week", [["story", "The fox and the snow", "Story · Grade 3"], ["search", "Word search: winter", "Word search · Grade 1"], ["math", "Times tables 2 and 5", "Worksheet · Grade 3"]]],
+         ["Older", [["quiz", "Seasons", "Quiz · Grade 1"], ["story", "The little troll", "Story · Grade 2"]]]],
 };
 document.documentElement.lang = nb ? "nb" : "en";
 const $ = id => document.getElementById(id);
-$("sub").textContent = UI.sub;
-$("t").placeholder = UI.hint; $("t").setAttribute("aria-label", UI.hint);
-$("b").textContent = UI.send;
-$("chips").setAttribute("aria-label", UI.label);
+const SVGNS = "http://www.w3.org/2000/svg";
+function icon(name, cls) {
+  const s = document.createElementNS(SVGNS, "svg"); s.setAttribute("viewBox", "0 0 24 24"); s.setAttribute("aria-hidden", "true");
+  if (cls) s.setAttribute("class", cls);
+  const u = document.createElementNS(SVGNS, "use"); u.setAttribute("href", "#i-" + name); s.appendChild(u); return s;
+}
+$("sub").textContent = UI.sub; $("newchat").textContent = UI.newchat; $("who").textContent = UI.who; $("plan").textContent = UI.plan;
+$("lang").textContent = UI.lang; $("fine").textContent = UI.fine;
+$("t").placeholder = UI.hint; $("t").setAttribute("aria-label", UI.hint); $("b").setAttribute("aria-label", UI.send);
+
+// Left panel: display only for now (no behaviour behind these items yet).
+for (const [label, items] of UI.hist) {
+  const h = document.createElement("h3"); h.textContent = label; $("hist").appendChild(h);
+  for (const [ic, title, sub, on] of items) {
+    const b = document.createElement("button"); b.type = "button"; b.className = "item" + (on ? " on" : "");
+    const i = document.createElement("span"); i.className = "ico"; i.appendChild(icon(ic));
+    const t = document.createElement("span"); t.className = "txt";
+    const a = document.createElement("span"); a.className = "t"; a.textContent = title;
+    const c = document.createElement("span"); c.className = "s"; c.textContent = sub;
+    t.append(a, c); b.append(i, t); $("hist").appendChild(b);
+  }
+}
 
 let uid = null;
 try { uid = localStorage.getItem("uid"); } catch (e) {}
 if (!uid) { uid = "web-" + crypto.randomUUID(); try { localStorage.setItem("uid", uid); } catch (e) {} }
 
-const log = $("log");
+const log = $("log"), col = $("col");
 function scroll() { log.scrollTop = log.scrollHeight; }
+
+// Empty state: Hanna introduces herself and offers four starting points.
+const hero = document.createElement("section"); hero.className = "hero";
+hero.innerHTML = '<svg class="avatar" role="img" aria-label="Hanna"><use href="#hanna"/></svg><h2>' + UI.title + "</h2>";
+const lead = document.createElement("p"); lead.textContent = UI.lead; hero.appendChild(lead);
+const ideas = document.createElement("div"); ideas.className = "ideas";
+for (const [ic, title, sub, text] of UI.ideas) {
+  const c = document.createElement("button"); c.type = "button"; c.className = "idea";
+  const i = document.createElement("span"); i.className = "ico"; i.appendChild(icon(ic));
+  const t = document.createElement("div"); const b = document.createElement("b"); b.textContent = title;
+  const s = document.createElement("span"); s.textContent = sub; t.append(b, s);
+  c.append(i, t); c.addEventListener("click", () => send(text)); ideas.appendChild(c);
+}
+hero.appendChild(ideas); col.appendChild(hero);
+function clearHero() { if (hero.parentNode) hero.remove(); }
+
 function avatar() {
-  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-  svg.setAttribute("class", "avatar"); svg.setAttribute("aria-hidden", "true");
-  const use = document.createElementNS("http://www.w3.org/2000/svg", "use"); use.setAttribute("href", "#hanna");
-  svg.appendChild(use); return svg;
+  const svg = document.createElementNS(SVGNS, "svg"); svg.setAttribute("class", "avatar"); svg.setAttribute("aria-hidden", "true");
+  const use = document.createElementNS(SVGNS, "use"); use.setAttribute("href", "#hanna"); svg.appendChild(use); return svg;
 }
 function row(cls, node, withAvatar) {
+  clearHero();
   const d = document.createElement("div"); d.className = "row " + cls;
   if (withAvatar) d.appendChild(avatar());
-  d.appendChild(node); log.appendChild(d); scroll(); return d;
+  d.appendChild(node); col.appendChild(d); scroll(); return d;
 }
 function bubble(text) { const b = document.createElement("div"); b.className = "bubble"; b.textContent = text; return b; }
 const say = text => row("hanna", bubble(text), true);
 const mine = text => row("me", bubble(text), false);
 function sheetCard(caption, url) {
   const c = document.createElement("div"); c.className = "sheet";
-  if (caption) { const p = document.createElement("p"); p.className = "cap"; p.textContent = caption; c.appendChild(p); }
-  const a = document.createElement("a"); a.href = url; a.target = "_blank"; a.rel = "noopener"; a.textContent = "📄 " + UI.pdf;
-  c.appendChild(a); return row("hanna", c, true);
+  const paper = document.createElement("div"); paper.className = "paper"; paper.setAttribute("aria-hidden", "true");
+  paper.innerHTML = "<i></i><i></i><i></i><i></i><i></i>"; c.appendChild(paper);
+  const m = document.createElement("div"); m.className = "meta";
+  if (caption) { const p = document.createElement("p"); p.className = "cap"; p.textContent = caption; m.appendChild(p); }
+  const a = document.createElement("a"); a.href = url; a.target = "_blank"; a.rel = "noopener";
+  a.appendChild(icon("down")); a.appendChild(document.createTextNode(UI.pdf));
+  m.appendChild(a); c.appendChild(m); return row("hanna", c, true);
 }
 let typingRow = null;
 function typing(on) {
@@ -164,7 +295,7 @@ function show(messages, pdfUrl) {
     if (docCaption !== null && pdfUrl) { typing(false); sheetCard(docCaption, pdfUrl); docCaption = null; }
   }
   if (docCaption !== null && pdfUrl) { typing(false); sheetCard(docCaption, pdfUrl); docCaption = null; }
-  if (typingRow) { log.appendChild(typingRow); scroll(); }   // keep the dots last
+  if (typingRow) { col.appendChild(typingRow); scroll(); }   // keep the dots last
 }
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 async function poll(id) {
@@ -196,16 +327,11 @@ async function send(text) {
   } catch (e) { say(UI.oops); }
 }
 
-for (const [label, text] of UI.chips) {
-  const c = document.createElement("button"); c.type = "button"; c.className = "chip"; c.textContent = label;
-  c.addEventListener("click", () => send(text)); $("chips").appendChild(c);
-}
 $("f").addEventListener("submit", e => {
   e.preventDefault();
   const t = $("t"); const text = t.value.trim(); if (!text) return;
   t.value = ""; send(text);
 });
-say(UI.greet);
 </script>
 </body>
 </html>
