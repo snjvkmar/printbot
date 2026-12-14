@@ -57,3 +57,30 @@ def test_migration_matches_models(tmp_path):
     with create_engine(url).connect() as conn:
         diff = compare_metadata(MigrationContext.configure(conn), Base.metadata)
     assert diff == []
+
+
+def test_pending_clarification_is_saved_popped_and_expires(session):
+    repo.set_pending(session, "k", "Lag en quiz")
+    repo.set_pending(session, "k", "Lag en quiz om dyr")  # replaces
+    assert repo.pop_pending(session, "k", 1800) == "Lag en quiz om dyr"
+    assert repo.pop_pending(session, "k", 1800) is None  # popped once
+    repo.set_pending(session, "k", "old")
+    assert repo.pop_pending(session, "k", -1) is None  # expired
+
+
+def test_outbox_is_ordered_and_drained_once(session):
+    repo.push_outbox(session, "h", {"type": "text", "text": "først æ"})
+    repo.push_outbox(session, "h", {"type": "text", "text": "så"})
+    repo.push_outbox(session, "other", {"type": "text", "text": "x"})
+    assert [m["text"] for m in repo.drain_outbox(session, "h")] == ["først æ", "så"]
+    assert repo.drain_outbox(session, "h") == []
+    assert len(repo.drain_outbox(session, "other")) == 1
+
+
+def test_delete_user_data_clears_chat_state(session):
+    user = repo.get_or_create_user(session, "webchat", "gone")
+    repo.set_pending(session, user.channel_user_hash, "text")
+    repo.push_outbox(session, user.channel_user_hash, {"type": "text", "text": "x"})
+    repo.delete_user_data(session, user)
+    assert repo.pop_pending(session, user.channel_user_hash, 1800) is None
+    assert repo.drain_outbox(session, user.channel_user_hash) == []

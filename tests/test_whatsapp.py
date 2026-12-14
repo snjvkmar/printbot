@@ -47,7 +47,6 @@ def env(tmp_path):
     engine = make_engine("sqlite:///:memory:")
     Base.metadata.create_all(engine)
     deps = gateway.Deps(make_session_factory(engine), LocalStorage(tmp_path))
-    gateway._pending.clear()
     app = FastAPI()
     app.include_router(create_router(channel))
     app.dependency_overrides[gateway.get_deps] = lambda: deps

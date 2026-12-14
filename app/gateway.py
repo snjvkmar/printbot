@@ -3,7 +3,6 @@ from __future__ import annotations
 
 import logging
 import os
-import time
 from dataclasses import dataclass
 from typing import Any
 
@@ -60,8 +59,6 @@ CHANNELS: dict[str, Channel] = {}
 def register_channel(name: str, channel: Channel) -> None:
     CHANNELS[name] = channel
 
-# user hash -> (text so far, monotonic time). Lost on restart; fine for the pilot.
-_pending: dict[str, tuple[str, float]] = {}
 
 
 def _int_env(name: str, default: int) -> int:
@@ -149,7 +146,6 @@ def handle_inbound(message: InboundMessage, channel: Channel, background: Any = 
         if word in DELETE_COMMANDS:
             request_ids = repo.delete_user_data(session, user)
             session.commit()
-            _pending.pop(key, None)
             for request_id in request_ids:
                 deps.storage.delete(request_id)
             channel.send_text(to, t("deleted", lang))
@@ -173,13 +169,13 @@ def handle_inbound(message: InboundMessage, channel: Channel, background: Any = 
                 channel.send_text(to, t("feedback_thanks", lang))
                 return None
 
-        pending = _pending.pop(key, None)
-        if pending and time.monotonic() - pending[1] <= PENDING_TTL_SECONDS:
-            text = f"{pending[0]}\n{text}"
+        pending = repo.pop_pending(session, key, PENDING_TTL_SECONDS)
+        if pending:
+            text = f"{pending}\n{text}"
 
         result = parse_request(text, _parse_locale(message, lang))
         if isinstance(result, ClarifyQuestion):
-            _pending[key] = (text, time.monotonic())
+            repo.set_pending(session, key, text)
             session.commit()
             channel.send_text(to, result.text)
             return None

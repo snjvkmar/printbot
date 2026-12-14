@@ -16,10 +16,9 @@ def client(tmp_path, monkeypatch):
     engine = make_engine("sqlite:///:memory:")
     Base.metadata.create_all(engine)
     deps = gateway.Deps(make_session_factory(engine), LocalStorage(tmp_path))
-    gateway._pending.clear()
     monkeypatch.delenv("REVIEW_MODE", raising=False)
     app = FastAPI()
-    app.include_router(create_router(WebChatChannel()))
+    app.include_router(create_router(WebChatChannel(lambda: deps)))
     app.dependency_overrides[gateway.get_deps] = lambda: deps
     return TestClient(app)
 

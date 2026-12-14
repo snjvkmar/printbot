@@ -1,35 +1,43 @@
-"""Web chat adapter: a tiny HTTP API plus an in-memory outbox. No business logic here."""
+"""Web chat adapter: a tiny HTTP API; outgoing messages wait in the database. No business logic here."""
 from __future__ import annotations
 
 import logging
-from collections import defaultdict
+from typing import Callable
 
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Response
 
 from app.core.i18n import t_both
 from app.core.schemas import InboundMessage
-from app.db.models import DELIVERED, Request
-from app.db.repo import get_or_create_user
+from app.db.models import DELIVERED, Request, hash_channel_user
+from app.db.repo import drain_outbox, get_or_create_user, push_outbox
 from app.gateway import Deps, get_deps, handle_inbound
 
 log = logging.getLogger(__name__)
 
 
 class WebChatChannel:
-    """Collects outgoing messages until the browser polls for them. Lost on restart."""
+    """Stores outgoing messages in the database until the browser polls for them."""
 
-    def __init__(self) -> None:
-        self.outbox: dict[str, list[dict]] = defaultdict(list)
+    def __init__(self, deps_provider: Callable[[], Deps] = get_deps) -> None:
+        self._deps = deps_provider
+
+    def _push(self, to: str, payload: dict) -> None:
+        with self._deps().session_factory() as session:
+            push_outbox(session, hash_channel_user("webchat", to), payload)
+            session.commit()
 
     def send_text(self, to: str, text: str) -> None:
-        self.outbox[to].append({"type": "text", "text": text})
+        self._push(to, {"type": "text", "text": text})
 
     def send_document(self, to: str, filename: str, data: bytes, caption: str = "") -> None:
         # The PDF itself is served by GET /chat/{id}/pdf; the browser only needs to know it exists.
-        self.outbox[to].append({"type": "document", "filename": filename, "text": caption})
+        self._push(to, {"type": "document", "filename": filename, "text": caption})
 
     def drain(self, to: str) -> list[dict]:
-        return self.outbox.pop(to, [])
+        with self._deps().session_factory() as session:
+            messages = drain_outbox(session, hash_channel_user("webchat", to))
+            session.commit()
+            return messages
 
 
 def create_router(channel: WebChatChannel) -> APIRouter:

@@ -1,6 +1,7 @@
 """The only database functions the app uses. They flush; the caller commits."""
 from __future__ import annotations
 
+import json
 import uuid
 from datetime import datetime, timezone
 
@@ -12,6 +13,8 @@ from app.db.models import (
     DELIVERED,
     Consent,
     Feedback,
+    OutboxMessage,
+    PendingClarification,
     Request,
     SeenMessage,
     User,
@@ -98,6 +101,8 @@ def latest_unrated_request(session: Session, user: User) -> Request | None:
 
 def delete_user_data(session: Session, user: User) -> list[str]:
     """Erase the user and everything linked to them. Returns the request ids (for stored PDFs)."""
+    session.execute(delete(PendingClarification).where(PendingClarification.user_hash == user.channel_user_hash))
+    session.execute(delete(OutboxMessage).where(OutboxMessage.recipient_hash == user.channel_user_hash))
     ids = list(session.scalars(select(Request.id).where(Request.user_id == user.id)))
     if ids:
         session.execute(delete(Feedback).where(Feedback.request_id.in_(ids)))
@@ -120,3 +125,36 @@ def requests_today(session: Session, user: User) -> int:
 
 def spend_today_cents(session: Session) -> int:
     return session.scalar(select(func.coalesce(func.sum(Request.cost_cents), 0)).where(Request.created_at >= _start_of_utc_day())) or 0
+
+
+def set_pending(session: Session, key: str, text: str) -> None:
+    row = session.get(PendingClarification, key)
+    if row is None:
+        session.add(PendingClarification(user_hash=key, text=text))
+    else:
+        row.text, row.created_at = text, datetime.now(timezone.utc)
+    session.flush()
+
+
+def pop_pending(session: Session, key: str, ttl_seconds: int) -> str | None:
+    """The saved text of an unanswered clarifying question, if it is not older than the TTL."""
+    row = session.get(PendingClarification, key)
+    if row is None:
+        return None
+    session.delete(row)
+    session.flush()
+    created = row.created_at if row.created_at.tzinfo else row.created_at.replace(tzinfo=timezone.utc)
+    return row.text if (datetime.now(timezone.utc) - created).total_seconds() <= ttl_seconds else None
+
+
+def push_outbox(session: Session, recipient_hash: str, payload: dict) -> None:
+    session.add(OutboxMessage(recipient_hash=recipient_hash, payload=json.dumps(payload, ensure_ascii=False)))
+    session.flush()
+
+
+def drain_outbox(session: Session, recipient_hash: str) -> list[dict]:
+    rows = list(session.scalars(select(OutboxMessage).where(OutboxMessage.recipient_hash == recipient_hash).order_by(OutboxMessage.id)))
+    for row in rows:
+        session.delete(row)
+    session.flush()
+    return [json.loads(r.payload) for r in rows]
