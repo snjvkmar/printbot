@@ -1,0 +1,40 @@
+# Single-server production: app + Postgres + Cloudflare Tunnel connector. No ports are opened to the internet.
+# Needs in .env: the app settings plus POSTGRES_PASSWORD and TUNNEL_TOKEN.
+services:
+  app:
+    build: .
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql+psycopg://printbot:${POSTGRES_PASSWORD}@db:5432/printbot
+      STORAGE_BACKEND: local
+      STORAGE_DIR: /data/pdfs
+    ports: ["127.0.0.1:8000:8000"]
+    volumes:
+      - pdfs:/data/pdfs
+    depends_on:
+      db:
+        condition: service_healthy
+  db:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: printbot
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: printbot
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U printbot"]
+      interval: 5s
+      retries: 10
+  tunnel:
+    image: cloudflare/cloudflared:latest
+    restart: unless-stopped
+    network_mode: host   # the tunnel's public hostname keeps pointing at http://127.0.0.1:8000
+    command: tunnel --no-autoupdate run
+    environment:
+      TUNNEL_TOKEN: ${TUNNEL_TOKEN}
+volumes:
+  pdfs:
+  pgdata:

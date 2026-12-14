@@ -7,3 +7,5 @@ Cost log: P0 ..., P1 ..., P2 ..., P3 ..., P4 ..., P5 ..., P6 ..., P7 ..., P8 ...
 
 ## Cloudflare deploy
 Done in repo: chat state in DB, `cloudflare/` Worker + wrangler config, S3_REGION, DEPLOY.md. Not run: needs the user's Cloudflare, Neon and R2 accounts. Docker image never built; `wrangler deploy` is the first build.
+
+AWS: docker-compose.prod.yml + DEPLOY-AWS.md (Lightsail VM, app + Postgres + cloudflared). Not run; user needs an AWS account.
